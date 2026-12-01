@@ -1498,6 +1498,8 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         </div>
         <button type="button" id="btnDesbloquearPro" onclick="abrirModalPro()" style="background:linear-gradient(135deg,#C9A84C,#e0c46a);color:#1A1A2E;border:none;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:800;cursor:pointer;display:none">🔓 Activar versión Pro</button>
       </div>
+      <div id="proVenceAviso" style="display:none;margin:-2px 0 10px;padding:8px 11px;border-radius:9px;font-size:12px"></div>
+      <button type="button" id="proAdminBtn" onclick="proAdminAbrir()" style="display:none;width:100%;margin-bottom:12px;padding:9px;border-radius:9px;border:1.5px dashed #C9A84C;background:#fffbeb;color:#92400e;font-weight:800;font-size:12.5px;cursor:pointer">🔑 Administrar Pro (solo tú)</button>
 
       <!-- Sincronización + Facturación unificada -->
       <div style="margin-bottom:12px">
@@ -2406,20 +2408,8 @@ loadConfig();
 const PRO_KEY = 'ricchary_pro_activado';
 const PRO_EXP = 'ricchary_pro_expira';
 
-// Códigos válidos (hash simple para dificultar inspección)
-// Formato: codigo -> fecha_expiracion (timestamp)
-// El código activo lo defines tú; los códigos son rotativos por año
-function verificarCodigo(codigo){
-  // Tabla de códigos válidos (hashea el código para ofuscarlo levemente)
-  const CODIGOS = {
-    'RICCHARY-OWNER': 253402300799000,  // CODIGO DE POR VIDA - uso exclusivo del dueño (no caduca)
-    'RICO2026': 1813536000000,   // válido hasta ~junio 2027
-    'FOUNDER49': 1813536000000,  // válido hasta ~junio 2027
-    'RICCHARY49': 1813536000000  // código alternativo año 1
-  };
-  const c = (codigo||'').toUpperCase().trim();
-  return CODIGOS[c] || null;
-}
+// Los códigos Pro ya NO viven en la app: se validan en la nube (función pro-canjear)
+// y la activación queda en la CUENTA del usuario (tabla licencias).
 
 function esPro(){
   const exp = parseInt(localStorage.getItem(PRO_EXP)||'0');
@@ -2437,32 +2427,41 @@ function cerrarModalPro(){
   document.getElementById('proOverlay').classList.remove('show');
 }
 
-function activarCodigo(){
+async function activarCodigo(){
   const input = document.getElementById('proCodigoInput');
   const msg = document.getElementById('proMsg');
-  const exp = verificarCodigo(input.value);
-  if(!exp){
-    input.classList.add('error');
-    msg.className = 'pro-msg err';
-    msg.textContent = '❌ Código incorrecto. Verifica que lo escribiste bien.';
+  const btn = document.getElementById('proActivarBtn');
+  const codigo = (input.value||'').toUpperCase().trim();
+  function err(t){
+    input.classList.add('error'); msg.className = 'pro-msg err'; msg.textContent = t;
     setTimeout(()=>input.classList.remove('error'), 500);
+  }
+  if(!codigo){ err('Escribe tu código.'); return; }
+  const sb = window.__sbClient;
+  let ses = null;
+  try{ ses = sb ? (await sb.auth.getSession()).data.session : null; }catch(e){}
+  if(!ses){
+    msg.className = 'pro-msg err';
+    msg.innerHTML = '🔐 Para activar Pro, primero <b>inicia sesión con Google</b> en ⚙️ Configuración. Así tu Pro queda en tu cuenta y funciona en todos tus dispositivos.';
     return;
   }
-  // Activar Pro
-  localStorage.setItem(PRO_KEY, '1');
-  localStorage.setItem(PRO_EXP, String(exp));
-  // Si es el código del dueño, marcar este dispositivo para que conserve su URL
-  if((input.value||'').toUpperCase().trim() === 'RICCHARY-OWNER'){
-    localStorage.setItem('ricchary_es_dueno', '1');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Verificando...'; }
+  try{
+    const r = await sb.functions.invoke('pro-canjear', { body: { codigo } });
+    const j = r && r.data;
+    if(!j || !j.ok){ err('❌ ' + ((j && j.error) || 'No se pudo activar. Revisa tu conexión.')); return; }
+    localStorage.setItem(PRO_KEY, '1');
+    localStorage.setItem(PRO_EXP, String(j.expira));
+    if(j.dueno) localStorage.setItem('ricchary_es_dueno', '1');
+    input.classList.add('ok');
+    msg.className = 'pro-msg ok';
+    msg.textContent = '✅ ¡Versión Pro activada en tu cuenta!';
+    setTimeout(()=>{ cerrarModalPro(); actualizarEstadoPro(); syncStatus('🎉 ¡Versión Pro activada!', '#16a34a'); }, 1300);
+  }catch(e){
+    err('❌ No se pudo activar. Revisa tu conexión e intenta de nuevo.');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '🔓 Activar ahora'; }
   }
-  input.classList.add('ok');
-  msg.className = 'pro-msg ok';
-  msg.textContent = '✅ ¡Versión Pro activada! Redirigiendo...';
-  setTimeout(()=>{
-    cerrarModalPro();
-    actualizarEstadoPro();
-    syncStatus('🎉 ¡Versión Pro activada! Configura tu URL de sincronización.', '#16a34a');
-  }, 1500);
 }
 
 // Cerrar modal al tocar fuera
@@ -7063,6 +7062,162 @@ window.addEventListener('load', function(){
     window.open('https://wa.me/'+telWa(p.whatsapp)+'?text='+encodeURIComponent(m),'_blank');
   };
   window.addEventListener('load',function(){ setTimeout(bajar,6000); });
+})();
+</script>
+<div class="modal-overlay" id="proAdminModal" style="z-index:1270">
+  <div class="hist-box" style="border-top:5px solid #C9A84C">
+    <div class="hist-title" style="color:#92400e">🔑 Administrar Pro</div>
+    <button class="modal-close" onclick="document.getElementById('proAdminModal').classList.remove('open')">✕</button>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-bottom:14px">
+      <div style="font-size:12.5px;font-weight:800;color:#92400e;margin-bottom:8px">Generar código para un cliente</div>
+      <div style="display:grid;grid-template-columns:1fr 110px;gap:8px">
+        <input id="paNota" placeholder="Cliente (ej. Juan Pérez)" style="min-width:0;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px">
+        <select id="paDias" style="min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px"><option value="365">1 año</option><option value="180">6 meses</option><option value="30">1 mes</option><option value="7">7 días</option></select>
+      </div>
+      <button onclick="proAdminGenerar()" style="width:100%;margin-top:8px;padding:10px;border:0;border-radius:9px;background:#C9A84C;color:#1A1A2E;font-weight:800;cursor:pointer">Generar código</button>
+      <div id="paNuevo"></div>
+    </div>
+    <div id="paLista" style="font-size:12.5px;color:#334155">Cargando…</div>
+  </div>
+</div>
+<script>
+/* ═══ CUENTA EN LA NUBE: CONFIGURACIÓN + PRO (dic-2026) ═══
+   - Configuración: se guarda en preferencias.config (por cuenta) y llega a todos los dispositivos.
+   - Pro: vive en la tabla licencias (por cuenta). El dispositivo solo guarda una copia para usarla sin internet. */
+(function(){
+  var DUENO='richardpeluche@gmail.com';
+  var CFG_KEYS=['cfg_empresa','cfg_representante','cfg_logo','cfg_link','cfg_cierre','cfg_sync_url','cfg_datil_prod',
+                'cfg_imp_tasa','cfg_imp_nombre','cfg_imp_configurado','ricchary_es_dueno','ricchary_margen_on','ricchary_stock_on'];
+  var TS='ricchary_cfg_ts', aplicando=false, tmr=null;
+  function sb(){ return window.__sbClient; }
+  async function sesion(){ try{ return sb() ? (await sb().auth.getSession()).data.session : null; }catch(e){ return null; } }
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  /* ---------- Configuración ---------- */
+  function snapshot(){ var o={}; CFG_KEYS.forEach(function(k){ var v=localStorage.getItem(k); if(v!==null) o[k]=v; }); return o; }
+  // Cualquier cambio de configuración (desde cualquier pantalla) se sube a la cuenta
+  var _set=Storage.prototype.setItem, _rem=Storage.prototype.removeItem;
+  function marcar(k){
+    if(aplicando || CFG_KEYS.indexOf(k)<0) return;
+    _set.call(localStorage, TS, String(Date.now()));
+    clearTimeout(tmr); tmr=setTimeout(subirConfig, 1500);
+  }
+  Storage.prototype.setItem=function(k,v){ var antes=this===localStorage?localStorage.getItem(k):null; _set.call(this,k,v); if(this===localStorage && antes!==String(v)) marcar(k); };
+  Storage.prototype.removeItem=function(k){ var habia=this===localStorage && localStorage.getItem(k)!==null; _rem.call(this,k); if(habia) marcar(k); };
+
+  async function subirConfig(){
+    var s=await sesion(); if(!s) return;
+    var c=snapshot(); c._ts=parseInt(localStorage.getItem(TS)||'0')||Date.now();
+    try{ await sb().from('preferencias').upsert({ user_id:s.user.id, config:c }, { onConflict:'user_id' }); }catch(e){}
+  }
+  async function bajarConfig(){
+    var s=await sesion(); if(!s) return;
+    try{
+      var r=await sb().from('preferencias').select('config').eq('user_id',s.user.id).maybeSingle();
+      if(r.error) return;
+      var nube=r.data && r.data.config, localTs=parseInt(localStorage.getItem(TS)||'0');
+      if(nube && (nube._ts||0) > localTs){
+        var cambio=false; aplicando=true;
+        CFG_KEYS.forEach(function(k){
+          var v = Object.prototype.hasOwnProperty.call(nube,k) ? nube[k] : null;
+          if(localStorage.getItem(k)!==v){ cambio=true; if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }
+        });
+        _set.call(localStorage, TS, String(nube._ts)); aplicando=false;
+        if(cambio && !sessionStorage.getItem('ricchary_cfg_recargado')){
+          sessionStorage.setItem('ricchary_cfg_recargado','1');
+          var t=document.createElement('div');
+          t.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:3000;background:#0F8198;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+          t.textContent='Configuración traída de tu cuenta. Actualizando…'; document.body.appendChild(t);
+          setTimeout(function(){ location.reload(); }, 1200);
+        }
+      }else if(Object.keys(snapshot()).length && (!nube || localTs > (nube._ts||0))){
+        if(!localTs) _set.call(localStorage, TS, String(Date.now()));
+        subirConfig();
+      }
+    }catch(e){ aplicando=false; }
+  }
+
+  /* ---------- Pro en la cuenta ---------- */
+  var PK='ricchary_pro_activado', PE='ricchary_pro_expira';
+  async function sincronizarPro(){
+    var s=await sesion(); if(!s) return;
+    try{
+      var r=await sb().from('licencias').select('expira').eq('user_id',s.user.id).maybeSingle();
+      if(r.error) return;
+      var expLocal=parseInt(localStorage.getItem(PE)||'0'), activoLocal=localStorage.getItem(PK)==='1' && Date.now()<expLocal;
+      if(r.data){
+        var e=new Date(r.data.expira).getTime();
+        localStorage.setItem(PK, e>Date.now()?'1':'0'); localStorage.setItem(PE, String(e));
+      }else if(activoLocal){
+        // Activación antigua de este dispositivo: pasarla a la cuenta
+        var m=await sb().functions.invoke('pro-canjear',{ body:{ migrar:true, expira:expLocal } });
+        if(m && m.data && m.data.ok){ localStorage.setItem(PE, String(m.data.expira)); }
+      }
+      if((s.user.email||'').toLowerCase()===DUENO) localStorage.setItem('ricchary_es_dueno','1');
+      try{ if(typeof actualizarEstadoPro==='function') actualizarEstadoPro(); }catch(e){}
+    }catch(e){}
+    avisoVence(); botonAdmin();
+  }
+  function avisoVence(){
+    var el=$('proVenceAviso'); if(!el) return;
+    var e=parseInt(localStorage.getItem(PE)||'0'), on=localStorage.getItem(PK)==='1';
+    if(!on || !e || e>Date.now()+31*86400000){ el.style.display='none'; return; }
+    var dias=Math.ceil((e-Date.now())/86400000), f=new Date(e).toLocaleDateString('es-EC');
+    el.style.display='block'; el.style.background=dias<=7?'#fee2e2':'#fef3c7'; el.style.color=dias<=7?'#991b1b':'#92400e';
+    el.innerHTML = dias>0 ? '⏳ Tu Pro vence el <b>'+f+'</b> ('+dias+' día'+(dias>1?'s':'')+'). Renueva para no perder las funciones Pro.' : 'Tu Pro venció el <b>'+f+'</b>. Tu historial sigue guardado en tu cuenta.';
+    try{ var k='ricchary_pro_aviso_'+new Date().toISOString().slice(0,10); if(dias>0 && !localStorage.getItem(k)){ _set.call(localStorage,k,'1'); setTimeout(function(){ if(typeof syncStatus==='function') syncStatus('⏳ Tu Pro vence el '+f,'#b45309'); },4000); } }catch(x){}
+  }
+  async function botonAdmin(){
+    var b=$('proAdminBtn'); if(!b) return; var s=await sesion();
+    b.style.display = (s && (s.user.email||'').toLowerCase()===DUENO) ? 'block' : 'none';
+  }
+
+  /* ---------- Panel del dueño ---------- */
+  async function adm(body){ var r=await sb().functions.invoke('pro-admin',{ body:body }); return r && r.data; }
+  function fecha(x){ return x? new Date(x).toLocaleDateString('es-EC') : '—'; }
+  async function pintarLista(){
+    var l=$('paLista'); l.textContent='Cargando…';
+    var j=await adm({accion:'listar'}).catch(function(){ return null; });
+    if(!j || !j.ok){ l.textContent='No se pudo cargar la lista.'; return; }
+    var lic=(j.licencias||[]).map(function(x){
+      var venc=new Date(x.expira).getTime()<Date.now(), vida=new Date(x.expira).getFullYear()>9000;
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span>'+esc(x.email||x.user_id)+'</span><b style="color:'+(venc?'#b91c1c':'#15803d')+'">'+(vida?'de por vida':(venc?'venció ':'hasta ')+fecha(x.expira))+'</b></div>';
+    }).join('') || '<div style="color:#94a3b8">Aún nadie tiene Pro en la nube.</div>';
+    var cods=(j.codigos||[]).map(function(c){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span><b style="font-family:monospace">'+esc(c.codigo)+'</b><br><small style="color:#64748b">'+esc(c.nota||'')+' · '+c.dias+' días</small></span>'+
+        (c.usado_por? '<small style="color:#15803d">usado por '+esc(c.email)+'<br>'+fecha(c.usado_en)+'</small>' : '<button onclick="proAdminAnular(\''+esc(c.codigo)+'\')" style="border:0;background:none;color:#b91c1c;font-size:12px;cursor:pointer">Anular</button>')+'</div>';
+    }).join('') || '<div style="color:#94a3b8">Aún no generas códigos.</div>';
+    l.innerHTML='<div style="font-weight:800;color:#0F8198;margin-bottom:4px">Clientes con Pro</div>'+lic+'<div style="font-weight:800;color:#0F8198;margin:14px 0 4px">Códigos generados</div>'+cods;
+  }
+  window.proAdminAbrir=function(){ $('proAdminModal').classList.add('open'); $('paNuevo').innerHTML=''; pintarLista(); };
+  window.proAdminGenerar=async function(){
+    var nota=($('paNota').value||'').trim(), dias=$('paDias').value;
+    $('paNuevo').innerHTML='<div style="margin-top:8px;color:#64748b">Generando…</div>';
+    var j=await adm({accion:'generar', nota:nota, dias:dias}).catch(function(){ return null; });
+    if(!j || !j.ok){ $('paNuevo').innerHTML='<div style="margin-top:8px;color:#b91c1c">No se pudo generar.</div>'; return; }
+    var txt='¡Gracias por tu compra! Tu código de RICCHARY Pro es: *'+j.codigo+'*\n\n1. Abre la app → ⚙️ Configuración e inicia sesión con Google.\n2. Toca "Activar versión Pro" y escribe tu código.\n\nTu Pro queda en tu cuenta y funciona en todos tus dispositivos.';
+    $('paNuevo').innerHTML='<div style="margin-top:10px;background:#fff;border:1.5px solid #C9A84C;border-radius:10px;padding:10px;text-align:center">'+
+      '<div style="font-family:monospace;font-size:20px;font-weight:800;letter-spacing:.06em">'+esc(j.codigo)+'</div><small style="color:#64748b">'+j.dias+' días'+(nota?' · '+esc(nota):'')+' · un solo uso</small>'+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button id="paCopiar" style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:700;cursor:pointer">Copiar código</button>'+
+      '<button id="paWa" style="flex:1;padding:8px;border:0;border-radius:8px;background:#25D366;color:#fff;font-weight:800;cursor:pointer">Enviar por WhatsApp</button></div></div>';
+    $('paCopiar').onclick=function(){ try{ navigator.clipboard.writeText(j.codigo); this.textContent='¡Copiado!'; }catch(e){} };
+    $('paWa').onclick=function(){ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); };
+    $('paNota').value=''; pintarLista();
+  };
+  window.proAdminAnular=async function(c){ if(!confirm('¿Anular el código '+c+'? Ya no se podrá usar.')) return; await adm({accion:'anular',codigo:c}).catch(function(){}); pintarLista(); };
+
+  /* ---------- arranque ---------- */
+  function alIniciar(){ bajarConfig(); sincronizarPro(); }
+  window.addEventListener('load', function(){
+    avisoVence();
+    var t=0, iv=setInterval(function(){
+      if(sb() && sb().auth){ clearInterval(iv);
+        sb().auth.onAuthStateChange(function(ev, s){ if(s && (ev==='SIGNED_IN'||ev==='INITIAL_SESSION')) setTimeout(alIniciar, 300); if(!s) botonAdmin(); });
+      } else if(++t>40) clearInterval(iv);
+    }, 250);
+  });
+  window.cuentaSubirConfig=subirConfig;
 })();
 </script>
 </body></html>
