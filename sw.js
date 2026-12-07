@@ -13,7 +13,7 @@
    ⚠️ AL SUBIR CAMBIOS: sube el número de CACHE (v1 → v2 → ...).
    Es lo único que hay que tocar.
    ═══════════════════════════════════════════════════════════════ */
-const CACHE = 'ricchary-v2-17';
+const CACHE = 'ricchary-v2-18';
 
 // Rutas relativas: funcionan en cualquier repositorio sin editarlas.
 const ASSETS = [
@@ -66,19 +66,24 @@ self.addEventListener('fetch', e => {
                  url.pathname.endsWith('index.html');
 
   if (esHTML) {
-    // RED PRIMERO, pero solo si la respuesta es BUENA
-    e.respondWith(
-      fetch(e.request)
-        .then(r => {
-          if (!r || !r.ok) throw new Error('respuesta ' + (r && r.status));
-          const copia = r.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', copia));
-          return r;
-        })
-        .catch(() =>
-          caches.match('./index.html').then(c => c || caches.match('./'))
-        )
-    );
+    // RED PRIMERO con límite de 4 s: si GitHub tarda, se abre la copia
+    // guardada y la red sigue en segundo plano para actualizar la caché.
+    const red = fetch(e.request).then(r => {
+      if (!r || !r.ok) throw new Error('respuesta ' + (r && r.status));
+      const copia = r.clone();
+      caches.open(CACHE).then(c => c.put('./index.html', copia));
+      return r;
+    });
+    const guardada = () => caches.match('./index.html').then(c => c || caches.match('./'));
+    e.respondWith(new Promise(resolve => {
+      let listo = false;
+      const usar = r => { if (!listo && r) { listo = true; resolve(r); } };
+      const t = setTimeout(() => guardada().then(usar), 4000);
+      red.then(r => { clearTimeout(t); usar(r); })
+         .catch(() => { clearTimeout(t); guardada().then(c => { if (c) usar(c); else red.then(usar, () => usar(Response.error())); }); });
+      // Si no hay copia guardada al vencer el plazo, se sigue esperando a la red
+    }));
+    e.waitUntil(red.catch(() => null));
   } else {
     // CACHÉ PRIMERO para iconos, video y fondo
     e.respondWith(
