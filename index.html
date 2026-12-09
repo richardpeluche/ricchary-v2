@@ -6453,10 +6453,20 @@ window.addEventListener('load', async ()=>{
     syncCatalogo((ev.detail && ev.detail.productos) || []);
   });
 
+  // Huella de lo último que se subió de cada producto: si no cambió, no se vuelve a enviar.
+  var PHASH_KEY = 'ricchary_productos_nube_hash';
+  function prodsHash(){ try{ return JSON.parse(localStorage.getItem(PHASH_KEY)||'{}'); }catch(e){ return {}; } }
+  function saveProdsHash(h){ try{ localStorage.setItem(PHASH_KEY, JSON.stringify(h)); }catch(e){} }
+  function huellaProd(uid, p){
+    return JSON.stringify({ user_id: uid, codigo: p.codigo||'', producto: p.producto||'', categoria: p.categoria||'',
+      descripcion: p.descripcion||'', precio: p.precio!=null?Number(p.precio):null,
+      costo: p.costo!=null?Number(p.costo):null, activo: p.activo!==false });
+  }
+
   async function syncCatalogo(productos){
     var uid = await uidActual();
     if(!uid) return;
-    var m = prodsMap();
+    var m = prodsMap(), hs = prodsHash();
     var idsActuales = {};
     productos.forEach(function(p){ idsActuales[String(p.id)] = true; });
 
@@ -6464,27 +6474,38 @@ window.addEventListener('load', async ()=>{
     var borrarLocales = Object.keys(m).filter(function(idLocal){ return !idsActuales[idLocal]; });
     for(var i=0;i<borrarLocales.length;i++){
       try{ await sb.from('productos').delete().eq('user_id', uid).eq('id', m[borrarLocales[i]]); }catch(e){}
-      delete m[borrarLocales[i]];
+      delete m[borrarLocales[i]]; delete hs[borrarLocales[i]];
     }
 
-    // Altas y ediciones
+    // Copias repetidas en este dispositivo (mismo código, una sin enlazar a la nube):
+    // se queda la enlazada y la otra se quita, sin volver a enviarla.
+    var codMapeado = {};
+    productos.forEach(function(p){ if(m[p.id] != null && p.codigo) codMapeado[String(p.codigo)] = true; });
+    var repetidos = productos.filter(function(p){ return m[p.id] == null && p.codigo && codMapeado[String(p.codigo)]; });
+    if(repetidos.length){
+      var fuera = {}; repetidos.forEach(function(p){ fuera[String(p.id)] = true; });
+      productos = productos.filter(function(p){ return !fuera[String(p.id)]; });
+      try{ localStorage.setItem('ricchary_productos', JSON.stringify(productos)); }catch(e){}
+      try{ if(typeof window.catPintarAdmin==='function') window.catPintarAdmin(); }catch(e){}
+    }
+
+    // Altas y ediciones: solo lo que cambió desde la última subida
     for(var j=0;j<productos.length;j++){
       var p = productos[j];
-      var fila = {
-        user_id: uid, codigo: p.codigo||'', producto: p.producto||'', categoria: p.categoria||'',
-        descripcion: p.descripcion||'', precio: p.precio!=null?Number(p.precio):null,
-        costo: p.costo!=null?Number(p.costo):null, activo: p.activo!==false
-      };
+      var huella = huellaProd(uid, p), fila = JSON.parse(huella);
       try{
         if(m[p.id] != null){
-          await sb.from('productos').update(fila).eq('user_id', uid).eq('id', m[p.id]);
+          if(hs[p.id] === huella) continue;
+          var up = await sb.from('productos').update(fila).eq('user_id', uid).eq('id', m[p.id]);
+          if(up && !up.error) hs[p.id] = huella;
         }else{
-          var res = await sb.from('productos').insert(fila).select('id').single();
-          if(res && !res.error && res.data){ m[p.id] = res.data.id; }
+          // upsert por código: si ya existe en la nube (otro dispositivo), se enlaza en vez de fallar
+          var res = await sb.from('productos').upsert(fila, { onConflict: 'user_id,codigo' }).select('id').single();
+          if(res && !res.error && res.data){ m[p.id] = res.data.id; hs[p.id] = huella; }
         }
       }catch(e){}
     }
-    saveProdsMap(m);
+    saveProdsMap(m); saveProdsHash(hs);
   }
 
   async function nubePullCatalogo(){
@@ -6509,6 +6530,7 @@ window.addEventListener('load', async ()=>{
           activo: row.activo!==false, alta: (row.creado||'').slice(0,10) || new Date().toISOString().slice(0,10)
         });
         m[idLocal] = row.id;
+        try{ var _hs = prodsHash(); _hs[idLocal] = huellaProd(uid, row); saveProdsHash(_hs); }catch(e){}
         agregados = true;
       }
       if(agregados){
