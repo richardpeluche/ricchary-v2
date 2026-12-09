@@ -1502,13 +1502,27 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
       <button type="button" id="proAdminBtn" onclick="proAdminAbrir()" style="display:none;width:100%;margin-bottom:12px;padding:9px;border-radius:9px;border:1.5px dashed #C9A84C;background:#fffbeb;color:#92400e;font-weight:800;font-size:12.5px;cursor:pointer">🔑 Administrar Pro (solo tú)</button>
 
       <!-- Sincronización + Facturación unificada -->
-      <div style="margin-bottom:12px">
-        <div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px">🧾 Facturación electrónica (Datil)</div><div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5">Esta URL <b>solo hace falta para emitir facturas electrónicas</b> con Datil. El historial, los reportes y la <b>consulta de RUC</b> funcionan con tu cuenta de arriba, sin configurar nada.</div>
-        <input type="text" id="cfgSyncUrl" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:12px">
-        <div style="display:flex;gap:8px;margin-top:6px">
-          <button type="button" id="cfgTestSync" style="flex:1;background:var(--brand);color:#fff;border:none;padding:8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🔗 Probar conexión</button>
+      <!-- Facturación electrónica en la nube (sin Apps Script) -->
+      <style>#factNubeCard input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0}</style>
+      <div id="factNubeCard" style="margin-bottom:12px;padding:12px;border-radius:12px;border:1.5px solid var(--brand);background:var(--brand-light,#E0F4F7)">
+        <div style="font-size:13px;font-weight:800;color:var(--brand)">🧾 Facturación electrónica SRI</div>
+        <div id="fnEstado" style="font-size:11.5px;margin:4px 0 8px;color:#475569;line-height:1.45">Inicia sesión con Google (arriba) para configurarla.</div>
+        <div id="fnForm" style="display:none">
+          <div style="font-size:11px;color:#475569;line-height:1.5;margin-bottom:8px">Necesitas <b>RUC activo</b>, <b>firma electrónica</b> y una cuenta en <a href="https://app.datil.co" target="_blank" style="color:var(--brand);font-weight:700">Datil</a> (el plan de Datil se paga aparte). Tus claves se guardan cifradas en tu cuenta y nunca se muestran.</div>
+          <div style="display:flex;gap:6px"><input id="fnRuc" inputmode="numeric" maxlength="13" placeholder="RUC (13 dígitos)" style="flex:1;font-size:13px"><button type="button" id="fnBuscar" style="border:0;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;font-size:12px;padding:0 12px;cursor:pointer">Buscar</button></div>
+          <input id="fnRazon" placeholder="Razón social" style="font-size:13px;margin-top:6px">
+          <input id="fnComercial" placeholder="Nombre comercial (opcional)" style="font-size:13px;margin-top:6px">
+          <input id="fnDir" placeholder="Dirección de la matriz" style="font-size:13px;margin-top:6px">
+          <div style="display:flex;gap:6px;margin-top:6px"><input id="fnEstab" maxlength="3" placeholder="Estab. 001" style="flex:1;font-size:13px"><input id="fnPunto" maxlength="3" placeholder="Punto emisión 001" style="flex:1;font-size:13px"></div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px;cursor:pointer"><input type="checkbox" id="fnRimpe" style="width:17px;height:17px"> RIMPE Negocio Popular (IVA 0% y leyenda en la factura)</label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="fnObligado" style="width:17px;height:17px"> Obligado a llevar contabilidad</label>
+          <input id="fnEspecial" placeholder="N° contribuyente especial (solo si aplica)" style="font-size:13px;margin-top:6px">
+          <input id="fnKey" type="password" autocomplete="off" placeholder="API key de Datil" style="font-size:13px;margin-top:8px">
+          <input id="fnFirma" type="password" autocomplete="off" placeholder="Contraseña de tu firma electrónica" style="font-size:13px;margin-top:6px">
+          <div style="font-size:10.5px;color:#64748b;margin-top:4px">La API key está en app.datil.co → Configuración → API Key.</div>
+          <button type="button" id="fnGuardar" style="width:100%;margin-top:8px;padding:10px;border:0;border-radius:9px;background:var(--brand);color:#fff;font-weight:800;font-size:13px;cursor:pointer">Guardar facturación</button>
+          <div id="fnMsg" style="font-size:11.5px;margin-top:6px"></div>
         </div>
-        <div id="cfgSyncStatus" style="font-size:11px;margin-top:5px;display:none"></div>
         <!-- Selector de ambiente de facturación -->
         <div id="cfgAmbienteBox" style="margin-top:12px;padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#fafbfc">
           <div style="font-size:12px;font-weight:700;color:var(--brand);margin-bottom:8px">🧾 Ambiente de facturación electrónica</div>
@@ -1518,6 +1532,15 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
           </label>
           <div id="cfgAmbienteMsg" style="font-size:11px;margin-top:8px;padding:8px;border-radius:6px;line-height:1.4"></div>
         </div>
+      </div>
+
+      <details id="cfgAppsScriptDet" style="margin-bottom:12px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;background:#fafbfc"><summary style="font-size:12px;font-weight:700;color:#475569;cursor:pointer">Opcional: Apps Script (agenda de entregas en Google Calendar y usuarios de la versión anterior)</summary><div style="margin-top:10px">
+        <div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px">🔗 URL de tu Apps Script</div><div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5">Esta URL <b>solo hace falta para emitir facturas electrónicas</b> con Datil. El historial, los reportes y la <b>consulta de RUC</b> funcionan con tu cuenta de arriba, sin configurar nada.</div>
+        <input type="text" id="cfgSyncUrl" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:12px">
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button type="button" id="cfgTestSync" style="flex:1;background:var(--brand);color:#fff;border:none;padding:8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🔗 Probar conexión</button>
+        </div>
+        <div id="cfgSyncStatus" style="font-size:11px;margin-top:5px;display:none"></div>
         <!-- Instrucciones colapsables UNIFICADAS -->
         <div id="cfgSyncInstrToggle" onclick="document.getElementById('cfgSyncInstr').style.display=document.getElementById('cfgSyncInstr').style.display==='none'?'block':'none'" style="font-size:12px;color:var(--brand);cursor:pointer;margin-top:8px;text-decoration:underline;font-weight:600">
           📖 ¿Cómo configuro mi cuenta? (guía paso a paso)
@@ -1556,7 +1579,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
           </div>
           <br><span style="color:#b45309;font-size:11px">⚠️ Necesitas una cuenta Google activa para la sincronización.</span>
         </div>
-      </div>
+      </div></details>
     
     <details class="cfg-group orden-details" style="border-top:1px solid #e2e8f0;padding-top:14px;margin-top:4px">
       <summary class="mant-summary">
@@ -2298,6 +2321,10 @@ function esFacturada(cot){
 }
 
 async function verFactura(orden){
+  if(window.factNubeLista && window.factNubeLista() && window.factNubeVer){
+    const hecho = await window.factNubeVer(orden);
+    if(hecho) return;
+  }
   if(!SYNC_ON){ alert('⚠️ Ver factura requiere la versión Pro (sincronización configurada).'); return; }
   // El Apps Script devuelve directamente el PDF embebido en una página; solo abrimos la URL
   const url = SYNC_URL + '?accion=verFactura&orden=' + encodeURIComponent(orden);
@@ -2861,8 +2888,14 @@ window.exportarExcel = function(){
       alert('⚠️ Para facturar faltan estos datos obligatorios:\n\n• ' + faltan.join('\n• ') + '\n\nComplétalos y vuelve a intentar.');
       return;
     }
-    if(!SYNC_ON){
-      alert('⚠️ La facturación electrónica requiere la versión Pro (sincronización configurada). Configura tu URL en ⚙️ Configuración.');
+    const _nube = !!(window.factNubeLista && window.factNubeLista());
+    if(_nube && typeof esPro==='function' && !esPro()){
+      alert('⚠️ La facturación electrónica es parte de la versión Pro.');
+      if(typeof abrirModalPro==='function') abrirModalPro();
+      return;
+    }
+    if(!SYNC_ON && !_nube){
+      alert('⚠️ Primero configura la facturación electrónica en ⚙️ Configuración (RUC y clave de Datil).');
       return;
     }
     // BLOQUEO: no permitir facturar dos veces la misma orden
@@ -2907,6 +2940,32 @@ window.exportarExcel = function(){
     // Guardar primero: así la cotización queda en el historial y en la nube
     // aunque el usuario no haya pulsado "Guardar" antes de facturar.
     try{ if(typeof guardarCotizacion === 'function') guardarCotizacion(); }catch(e){}
+    if(window.factNubeLista && window.factNubeLista()){
+      const marcar = (txt)=>{ try{
+        const facts = JSON.parse(localStorage.getItem('ricchary_facturadas')||'{}');
+        facts[cot.num] = txt; localStorage.setItem('ricchary_facturadas', JSON.stringify(facts));
+        marcarBotonFacturado(); }catch(e){} };
+      const res = await window.factNubeEmitir({
+        orden: cot.num, cliente: cot.cliente, cedula: cot.cedula, direccion: cot.direccion,
+        mail: cot.mail, telefono: cot.telefono, iva: cot.iva,
+        ambiente: localStorage.getItem('cfg_datil_prod')==='1' ? 2 : 1,
+        items: cot.items.map(it=>({ qty: it.qty, desc: it.desc, price: it.price, sub: it.sub }))
+      });
+      if(res && res.ok){
+        status().className = 'fact-status ok';
+        status().innerHTML = '✅ <b>Factura emitida' + (res.numero ? ' N° ' + res.numero : '') + '.</b><br>'
+          + (res.ambiente===1 ? '<small>Ambiente de PRUEBAS: no tiene validez ante el SRI.</small><br>' : '')
+          + 'Datil la envía al SRI y el RIDE llega al correo del cliente.';
+        marcar((res.numero ? 'N° ' + res.numero + ' · ' : '') + new Date().toLocaleString('es-EC'));
+        setTimeout(async ()=>{ try{ await syncListar(); }catch(e){} }, 2500);
+      }else{
+        status().className = 'fact-status err';
+        status().innerHTML = '❌ <b>No se emitió la factura.</b><br>' + String((res && res.error) || 'Error desconocido').replace(/[<>&]/g,'');
+        if(res && res.ya){ marcar(res.numero ? 'N° ' + res.numero : 'Facturada'); }
+        else confirm().disabled = false;
+      }
+      return;
+    }
     try{
       const r = await fetch(SYNC_URL, {
         method:'POST',
@@ -7218,6 +7277,138 @@ window.addEventListener('load', function(){
     }, 250);
   });
   window.cuentaSubirConfig=subirConfig;
+})();
+</script>
+<script>
+/* ═══ FACTURACIÓN ELECTRÓNICA EN LA NUBE (dic-2026) ═══
+   Reemplaza al Apps Script para facturar: la app llama a la función "facturar" de Supabase,
+   que guarda las claves de Datil cifradas y devuelve la respuesta REAL de Datil. */
+(function(){
+  var FLAG='ricchary_fact_nube';
+  function sb(){ return window.__sbClient; }
+  function $(id){ return document.getElementById(id); }
+  async function sesion(){ try{ return sb() ? (await sb().auth.getSession()).data.session : null; }catch(e){ return null; } }
+  async function inv(body){
+    try{
+      var r=await sb().functions.invoke('facturar',{ body: body });
+      if(r.error){ try{ return await r.error.context.json(); }catch(x){ return { ok:false, error:'No se pudo conectar con el servidor de facturación. Revisa tu internet.' }; } }
+      return r.data;
+    }catch(e){ return { ok:false, error:'No se pudo conectar con el servidor de facturación. Revisa tu internet.' }; }
+  }
+  window.factNubeLista=function(){ try{ return localStorage.getItem(FLAG)==='1'; }catch(e){ return false; } };
+  window.factNubeEmitir=async function(d){
+    if(!(await sesion())) return { ok:false, error:'Inicia sesión con Google en ⚙️ Configuración para facturar.' };
+    var b=Object.assign({ accion:'emitir' }, d); return await inv(b);
+  };
+
+  function estado(t,c){ var e=$('fnEstado'); if(e){ e.innerHTML=t; e.style.color=c||'#475569'; } }
+  function msg(t,c){ var e=$('fnMsg'); if(e){ e.innerHTML=t; e.style.color=c||'#475569'; } }
+  function pintar(cfg){
+    var f=$('fnForm'); if(f) f.style.display='block';
+    cfg=cfg||{};
+    var set=function(id,v){ var e=$(id); if(e) e.value=v||''; };
+    set('fnRuc',cfg.ruc); set('fnRazon',cfg.razon_social); set('fnComercial',cfg.nombre_comercial); set('fnDir',cfg.direccion);
+    set('fnEstab',cfg.estab_codigo); set('fnPunto',cfg.punto_emision); set('fnEspecial',cfg.contribuyente_especial);
+    if($('fnRimpe')) $('fnRimpe').checked=!!cfg.rimpe_negocio_popular;
+    if($('fnObligado')) $('fnObligado').checked=!!cfg.obligado_contabilidad;
+    if($('fnKey')) $('fnKey').placeholder=cfg.tiene_key?'API key: guardada (escribe solo para cambiarla)':'API key de Datil';
+    if($('fnFirma')) $('fnFirma').placeholder=cfg.tiene_firma?'Firma: guardada (escribe solo para cambiarla)':'Contraseña de tu firma electrónica';
+    var lista=!!(cfg.tiene_key && cfg.tiene_firma && cfg.ruc);
+    try{ localStorage.setItem(FLAG, lista?'1':'0'); }catch(e){}
+    estado(lista ? '✅ <b>Lista para facturar</b> desde cualquier dispositivo con tu cuenta. RUC '+cfg.ruc : 'Completa tus datos para emitir facturas desde la app, sin Apps Script.', lista?'#15803d':'#475569');
+  }
+  async function cargar(){
+    if(!$('fnForm')) return;
+    var s=await sesion();
+    if(!s){ $('fnForm').style.display='none'; estado('Inicia sesión con Google (arriba) para configurarla.'); return; }
+    var j=await inv({ accion:'cfg_get' });
+    if(j && j.ok) pintar(j.cfg); else { $('fnForm').style.display='block'; estado('No se pudo leer tu configuración de facturación.','#b45309'); }
+  }
+  window.factNubeCargar=cargar;
+
+  async function guardar(){
+    var v=function(id){ var e=$(id); return e ? e.value.trim() : ''; };
+    var cfg={ ruc:v('fnRuc'), razon_social:v('fnRazon'), nombre_comercial:v('fnComercial'), direccion:v('fnDir'),
+      estab_codigo:v('fnEstab')||'001', punto_emision:v('fnPunto')||'001', contribuyente_especial:v('fnEspecial'),
+      rimpe_negocio_popular:$('fnRimpe').checked, obligado_contabilidad:$('fnObligado').checked,
+      api_key:v('fnKey'), firma_password:v('fnFirma') };
+    if(cfg.ruc.replace(/\D/g,'').length!==13){ msg('El RUC debe tener 13 dígitos.','#b91c1c'); return; }
+    if(!cfg.razon_social || !cfg.direccion){ msg('Escribe la razón social y la dirección (o toca Buscar).','#b91c1c'); return; }
+    var b=$('fnGuardar'); b.disabled=true; b.textContent='Guardando…';
+    var j=await inv({ accion:'cfg_set', cfg:cfg });
+    b.disabled=false; b.textContent='Guardar facturación';
+    if(j && j.ok){
+      if($('fnKey')) $('fnKey').value=''; if($('fnFirma')) $('fnFirma').value='';
+      msg(j.lista?'Guardado. Ya puedes facturar.':'Guardado. Falta '+(!j.tiene_key?'la API key de Datil':'la contraseña de la firma')+'.', j.lista?'#15803d':'#b45309');
+      cargar();
+    }else msg((j&&j.error)||'No se pudo guardar.','#b91c1c');
+  }
+  async function buscarRuc(){
+    var ruc=($('fnRuc').value||'').replace(/\D/g,'');
+    if(ruc.length!==13){ msg('Escribe los 13 dígitos del RUC.','#b91c1c'); return; }
+    msg('Consultando el SRI…');
+    try{
+      var r=await sb().functions.invoke('consultar-ruc',{ body:{ ruc:ruc } }); var d=r&&r.data;
+      if(d && d.ok){
+        if(d.razonSocial) $('fnRazon').value=d.razonSocial;
+        if(d.nombreComercial && !$('fnComercial').value) $('fnComercial').value=d.nombreComercial;
+        if(d.direccion) $('fnDir').value=d.direccion;
+        msg('Datos tomados del SRI'+(d.estado?' · '+d.estado:'')+'. Revísalos antes de guardar.','#15803d');
+      }else msg((d&&d.error)||'No se encontró el RUC.','#b45309');
+    }catch(e){ msg('No se pudo consultar el SRI.','#b45309'); }
+  }
+
+  /* Ver factura (RIDE) desde la nube */
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function ride(f,numero){
+    var em=f.emisor||{}, co=f.comprador||{}, to=f.totales||{}, au=f.autorizacion||{};
+    var logo=localStorage.getItem('cfg_logo')||'';
+    var rimpe=(f.info_adicional||[]).some(function(x){ return /rimpe/i.test(x.valor||''); });
+    var iva=0; (to.impuestos||[]).forEach(function(i){ iva+=parseFloat(i.valor||0); });
+    var filas=(f.items||[]).map(function(it){ return '<tr><td>'+esc(it.descripcion)+'</td><td style="text-align:center">'+parseFloat(it.cantidad||0)+'</td><td style="text-align:right">$'+parseFloat(it.precio_unitario||0).toFixed(2)+'</td><td style="text-align:right">$'+parseFloat(it.precio_total_sin_impuestos||0).toFixed(2)+'</td></tr>'; }).join('');
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Factura '+esc(numero||f.numero||'')+'</title><style>'
+      +'*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#eef2f6;color:#1A1A2E}.tb{background:#0F8198;padding:12px;text-align:center;position:sticky;top:0}.tb button{background:#fff;color:#0F8198;border:0;padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer}'
+      +'.h{max-width:800px;margin:16px auto;background:#fff;padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.1)}.cab{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0F8198;padding-bottom:14px;margin-bottom:14px}.cab img{max-height:70px;max-width:220px}'
+      +'.fb{text-align:right}.fb h1{margin:0;color:#0F8198;font-size:20px}.pr{display:inline-block;background:#fef3c7;color:#b45309;font-size:11px;font-weight:800;padding:3px 10px;border-radius:10px;margin-top:6px}'
+      +'.g{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}.bx{flex:1;min-width:230px;background:#f8fafc;border-radius:8px;padding:12px;font-size:13px;line-height:1.6}.bx b{color:#0F8198}'
+      +'.au{font-size:11px;word-break:break-all;background:#f1f5f9;padding:10px;border-radius:6px;margin-bottom:14px;line-height:1.6}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px}th{background:#0F8198;color:#fff;padding:8px;text-align:left;font-size:12px}td{padding:8px;border-bottom:1px solid #e5e7eb}'
+      +'.t{margin-left:auto;width:260px;font-size:14px}.t div{display:flex;justify-content:space-between;padding:4px 0}.t .tt{border-top:2px solid #0F8198;margin-top:6px;padding-top:8px;font-weight:800;font-size:17px;color:#0F8198}.ley{margin-top:14px;font-size:11px;color:#64748b;text-align:center;border-top:1px solid #e5e7eb;padding-top:10px}'
+      +'@media print{.tb{display:none}body{background:#fff}.h{box-shadow:none;margin:0;max-width:100%}}</style></head><body><div class="tb"><button onclick="window.print()">Imprimir / Guardar PDF</button></div><div class="h">'
+      +'<div class="cab"><div>'+(logo?'<img src="'+logo+'">':'<b style="font-size:18px">'+esc(em.nombre_comercial||em.razon_social)+'</b>')+'</div><div class="fb"><h1>FACTURA</h1><div style="font-weight:700">No. '+esc(numero||f.numero||'')+'</div>'+(f.ambiente==1?'<div class="pr">AMBIENTE DE PRUEBAS</div>':'')+'</div></div>'
+      +'<div class="g"><div class="bx"><b>EMISOR</b><br>'+esc(em.razon_social)+'<br>RUC: '+esc(em.ruc)+'<br>'+esc(em.direccion)+(rimpe?'<br>Contribuyente RIMPE Negocio Popular':'')+'</div>'
+      +'<div class="bx"><b>CLIENTE</b><br>'+esc(co.razon_social)+'<br>ID: '+esc(co.identificacion)+'<br>'+esc(co.direccion)+(co.telefono?'<br>Tel: '+esc(co.telefono):'')+(co.email?'<br>'+esc(co.email):'')+'</div></div>'
+      +'<div class="au"><b style="color:#16a34a">'+(au.estado?esc(au.estado):'')+'</b><br>Fecha de emisión: '+esc(f.fecha_emision)+(au.fecha?' · Autorización: '+esc(String(au.fecha).slice(0,19).replace('T',' ')):'')+'<br>Clave de acceso: '+esc(f.clave_acceso)+'</div>'
+      +'<table><thead><tr><th>Descripción</th><th style="text-align:center">Cant.</th><th style="text-align:right">P. Unit.</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>'+filas+'</tbody></table>'
+      +'<div class="t"><div><span>Subtotal</span><span>$'+parseFloat(to.total_sin_impuestos||0).toFixed(2)+'</span></div><div><span>IVA</span><span>$'+iva.toFixed(2)+'</span></div><div class="tt"><span>TOTAL</span><span>$'+parseFloat(to.importe_total||0).toFixed(2)+'</span></div></div>'
+      +(rimpe?'<div class="ley">Negocio Popular - Régimen RIMPE</div>':'')+'</div></body></html>';
+  }
+  window.factNubeVer=async function(orden){
+    var w=window.open('','_blank');
+    if(w){ w.document.write('<p style="font-family:sans-serif;padding:30px;text-align:center">Cargando factura…</p>'); }
+    var j=await inv({ accion:'ver', orden:orden });
+    if(j && j.ok){
+      if(w){ w.document.open(); w.document.write(ride(j.factura,j.numero)); w.document.close(); }
+      return true;
+    }
+    if(typeof SYNC_ON!=='undefined' && SYNC_ON && typeof SYNC_URL!=='undefined'){ if(w) w.location=SYNC_URL+'?accion=verFactura&orden='+encodeURIComponent(orden); return true; }
+    if(w) w.close();
+    alert('No se pudo abrir la factura: '+((j&&j.error)||'error desconocido'));
+    return true;
+  };
+
+  window.addEventListener('load', function(){
+    var g=$('fnGuardar'); if(g) g.onclick=guardar;
+    var bb=$('fnBuscar'); if(bb) bb.onclick=buscarRuc;
+    var cb=document.getElementById('cfgBtn'); if(cb) cb.addEventListener('click', function(){ setTimeout(cargar,150); });
+    var t=0, iv=setInterval(function(){
+      if(sb() && sb().auth){ clearInterval(iv);
+        sb().auth.onAuthStateChange(function(ev,s){
+          if(s && (ev==='SIGNED_IN'||ev==='INITIAL_SESSION')) setTimeout(cargar,600);
+          if(!s){ try{ localStorage.setItem(FLAG,'0'); }catch(e){} cargar(); }
+        });
+      } else if(++t>40) clearInterval(iv);
+    },250);
+  });
 })();
 </script>
 </body></html>
