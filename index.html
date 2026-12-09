@@ -5953,7 +5953,7 @@ window.addEventListener('load', async ()=>{
         ? '<div style="font-size:11px;font-weight:800;color:#1565C0;letter-spacing:.03em">¿CONFIRMADO? · '+t.dias+' días desde la proforma</div>'
         : '<div style="font-size:11px;font-weight:800;color:#16a34a;letter-spacing:.03em">¿ENTREGADO? · entrega era el '+esc(t.fecha)+'</div>';
       var bs = t.tipo==='conf'
-        ? '<button data-i="'+i+'" data-a="si" '+btn('','#1565C0',1)+'>Sí, confirmado</button><button data-i="'+i+'" data-a="no" '+btn('','#25D366',1)+'>No, a Seguimiento</button><button data-i="'+i+'" data-a="luego" '+btn()+'>En 3 días</button>'
+        ? '<button data-i="'+i+'" data-a="si" '+btn('','#1565C0',1)+'>Sí, confirmado</button><button data-i="'+i+'" data-a="no" '+btn('','#25D366',1)+'>No, a Seguimiento</button><button data-i="'+i+'" data-a="luego" '+btn()+'>En 3 días</button><button data-i="'+i+'" data-a="desc" style="flex:1;min-width:110px;padding:9px 8px;border-radius:9px;font-weight:700;font-size:12.5px;cursor:pointer;border:1px solid #fecaca;background:#fff;color:#b91c1c" title="La cotización ya no va: deja de preguntar y no pasa a Seguimiento">Descartar</button>'
         : '<button data-i="'+i+'" data-a="ent" '+btn('','#22c55e',1)+'>Sí, entregado</button><button data-i="'+i+'" data-a="luego" '+btn()+'>Aún no (2 días)</button>';
       return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px">'+head+
         '<div style="font-size:13.5px;color:#334155;margin:4px 0 8px">'+resumen(t.c)+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+bs+'</div></div>';
@@ -5966,6 +5966,13 @@ window.addEventListener('load', async ()=>{
     else if(a==='no'){ marcar('conf',n,'no'); try{ window.segActualizar(); renderHistorial(); }catch(e){} }
     else if(a==='ent'){ marcar('ent',n,'si'); cambiar(n,'Entregado'); }
     else if(a==='luego'){ posponer(t.tipo,n,t.tipo==='conf'?3:2); }
+    else if(a==='desc'){
+      marcar('conf',n,'descartado');
+      try{ var sk='ricchary_seguimientos', sm=JSON.parse(localStorage.getItem(sk)||'{}');
+        sm[String(n)]={n:3, ultimo:new Date().toISOString().slice(0,10), descartado:true};
+        localStorage.setItem(sk,JSON.stringify(sm)); }catch(e){}
+      try{ window.segActualizar(); renderHistorial(); }catch(e){}
+    }
     pend.splice(i,1); pintarPanel(); barra();
   }
   window.cierreRevisar=function(){
