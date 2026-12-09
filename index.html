@@ -7362,7 +7362,7 @@ window.addEventListener('load', function(){
   function ride(f,numero){
     var em=f.emisor||{}, co=f.comprador||{}, to=f.totales||{}, au=f.autorizacion||{};
     var logo=localStorage.getItem('cfg_logo')||'';
-    var rimpe=(f.info_adicional||[]).some(function(x){ return /rimpe/i.test(x.valor||''); });
+    var rimpe=!!f._rimpe || /rimpe/i.test(JSON.stringify(f.info_adicional||f.informacion_adicional||''));
     var iva=0; (to.impuestos||[]).forEach(function(i){ iva+=parseFloat(i.valor||0); });
     var filas=(f.items||[]).map(function(it){ return '<tr><td>'+esc(it.descripcion)+'</td><td style="text-align:center">'+parseFloat(it.cantidad||0)+'</td><td style="text-align:right">$'+parseFloat(it.precio_unitario||0).toFixed(2)+'</td><td style="text-align:right">$'+parseFloat(it.precio_total_sin_impuestos||0).toFixed(2)+'</td></tr>'; }).join('');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Factura '+esc(numero||f.numero||'')+'</title><style>'
@@ -7386,7 +7386,7 @@ window.addEventListener('load', function(){
     if(w){ w.document.write('<p style="font-family:sans-serif;padding:30px;text-align:center">Cargando factura…</p>'); }
     var j=await inv({ accion:'ver', orden:orden });
     if(j && j.ok){
-      if(w){ w.document.open(); w.document.write(ride(j.factura,j.numero)); w.document.close(); }
+      if(w){ if(j.rimpe) j.factura._rimpe=true; w.document.open(); w.document.write(ride(j.factura,j.numero)); w.document.close(); }
       return true;
     }
     if(typeof SYNC_ON!=='undefined' && SYNC_ON && typeof SYNC_URL!=='undefined'){ if(w) w.location=SYNC_URL+'?accion=verFactura&orden='+encodeURIComponent(orden); return true; }
