@@ -1124,8 +1124,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         </div>
         <div style="margin-top:10px;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px">
           <div style="font-size:12px;color:#475569;line-height:1.55">
-            🧾 La URL de <b>Apps Script</b> en Configuración ya <b>no hace falta para el historial</b>.
-            Solo la necesitas para emitir <b>facturas electrónicas</b> con Datil. La consulta de RUC ya funciona con tu cuenta.
+            🧾 Para emitir <b>facturas electrónicas</b> solo llenas la tarjeta <b>Facturación electrónica SRI</b> en Configuración (RUC, clave de Datil y contraseña de tu firma). Ya no se usa Apps Script ni hojas de Google.
           </div>
         </div>
       </div>
@@ -1534,7 +1533,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         </div>
       </div>
 
-      <details id="cfgAppsScriptDet" style="margin-bottom:12px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;background:#fafbfc"><summary style="font-size:12px;font-weight:700;color:#475569;cursor:pointer">Opcional: Apps Script (agenda de entregas en Google Calendar y usuarios de la versión anterior)</summary><div style="margin-top:10px">
+      <details id="cfgAppsScriptDet" style="display:none;margin-bottom:12px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;background:#fafbfc"><summary style="font-size:12px;font-weight:700;color:#475569;cursor:pointer">Opcional: Apps Script (agenda de entregas en Google Calendar y usuarios de la versión anterior)</summary><div style="margin-top:10px">
         <div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px">🔗 URL de tu Apps Script</div><div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5">Esta URL <b>solo hace falta para emitir facturas electrónicas</b> con Datil. El historial, los reportes y la <b>consulta de RUC</b> funcionan con tu cuenta de arriba, sin configurar nada.</div>
         <input type="text" id="cfgSyncUrl" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:12px">
         <div style="display:flex;gap:8px;margin-top:6px">
@@ -2135,6 +2134,7 @@ function agendarDesdeCot(cot){
     +'&sf=true&output=xml';
 
   window.open(gcUrl,'_blank');
+  try{ if(window.tipRecordatorio) setTimeout(window.tipRecordatorio, 1500); }catch(e){}
   // Registrar agendado + entrega y sincronizar (antes este camino no registraba)
   const entregaISO = baseDate.toISOString().slice(0,16);
   marcarAgendado(cot.num, new Date().toLocaleString('es-EC'), entregaISO);
@@ -2598,18 +2598,16 @@ cfgSave.onclick=()=>{
   const lk2=document.getElementById('cfgLink')?.value.trim()||'';
   localStorage.setItem('cfg_link',lk2);
   localStorage.setItem('cfg_cierre',(document.getElementById('cfgCierre')?.value||'').trim());
-  const su=document.getElementById('cfgSyncUrl')?.value.trim()||'';
+  const su='';   // dic-2026: el Apps Script ya no se usa (todo va por la cuenta en la nube)
   localStorage.setItem('cfg_sync_url',su);
   // Si el usuario guarda la URL del dueño, marcar este dispositivo como dueño
   // (evita que la limpieza de seguridad la borre al recargar)
   if(su.indexOf('AKfycbwaE92HwILHtCz1_feWtU3466jNS-Oy-jVEHyoOkepwIVijln2s--q3F3TjeWOWKbqs') >= 0){
     localStorage.setItem('ricchary_es_dueno', '1');
   }
-  if(su){SYNC_URL=su;SYNC_ON=true;syncStatus('☁️ Sincronización activada','#22c55e');syncNextOrden().then(n=>{if(n)setOrdenActual(n);});syncListar();}
-  else{SYNC_ON=false;syncStatus('📴 Modo local','#64748b');}
+  SYNC_URL=''; SYNC_ON=false;
 
-  if(su){ SYNC_URL=su; SYNC_ON=true; syncStatus('☁️ Sincronización activada','#22c55e'); syncNextOrden().then(n=>{if(n)setOrdenActual(n);}); syncListar(); }
-  else{ SYNC_ON=false; syncStatus('📴 Modo local (sin nube)','#64748b'); }
+  SYNC_URL=''; SYNC_ON=false;
   aplicarFirmas(e, rep);
   if(e){
     const sp=document.querySelector('#bannerPlaceholder span');
@@ -2732,6 +2730,7 @@ agendaConfirmBtn.onclick=async()=>{
     +'&sf=true&output=xml';
 
   window.open(gcUrl,'_blank');
+  try{ if(window.tipRecordatorio) setTimeout(window.tipRecordatorio, 1500); }catch(e){}
 
   // Marcar esta orden como agendada
   marcarAgendado(ordenActual(), new Date().toLocaleString('es-EC'), fecha);
@@ -3384,7 +3383,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 })();
 
-let SYNC_URL = (localStorage.getItem('cfg_sync_url')||'').trim();  // VACIO por defecto: cada usuario configura su propia URL
+let SYNC_URL = '';  // dic-2026: Apps Script retirado; historial, RUC y facturación van por la cuenta (Supabase)
 let SYNC_ON = !!SYNC_URL;
 
 // Indicador visual de estado de sincronización
@@ -7410,5 +7409,25 @@ window.addEventListener('load', function(){
     },250);
   });
 })();
+</script>
+<script>
+/* Aviso único: recordatorios por defecto en Google Calendar (sin Apps Script) */
+window.tipRecordatorio=function(){
+  try{ if(localStorage.getItem('ricchary_tip_recordatorio')==='1') return; }catch(e){ return; }
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:400px;width:100%;padding:20px;font-family:inherit;box-shadow:0 20px 50px rgba(0,0,0,.3)">'
+   +'<div style="font-weight:800;font-size:16px;color:#0F8198;margin-bottom:8px">Recordatorios de tus entregas</div>'
+   +'<div style="font-size:13.5px;color:#334155;line-height:1.55">Toca <b>Guardar</b> en Google Calendar para agendar el pedido.<br><br>'
+   +'Para que todas tus entregas te avisen solas, configúralo <b>una sola vez</b> en Google Calendar:<br>'
+   +'<b>Configuración → tu calendario → Notificaciones de eventos</b>, y agrega por ejemplo <b>2 días antes</b> y <b>5 horas antes</b>.</div>'
+   +'<label style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:#475569;margin-top:12px"><input type="checkbox" id="tipRecNo" checked style="width:16px;height:16px"> No volver a mostrar</label>'
+   +'<button id="tipRecOk" style="width:100%;margin-top:12px;padding:11px;border:0;border-radius:10px;background:#0F8198;color:#fff;font-weight:800;font-size:14px;cursor:pointer">Entendido</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#tipRecOk').onclick=function(){
+    try{ if(d.querySelector('#tipRecNo').checked) localStorage.setItem('ricchary_tip_recordatorio','1'); }catch(e){}
+    d.remove();
+  };
+};
 </script>
 </body></html>
