@@ -309,6 +309,13 @@ input, textarea, select, [contenteditable]{
 .pro-badge{display:inline-block;background:linear-gradient(135deg,#C9A84C,#e0c46a);color:#1A1A2E;font-size:11px;font-weight:800;padding:4px 14px;border-radius:20px;margin-bottom:10px}
 .pro-body{padding:20px}
 .pro-precio{text-align:center;margin:4px 0 16px}
+.pro-plan{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border:2px solid #e2e8f0;border-radius:14px;background:#fff;cursor:pointer;font-family:inherit;color:#1A1A2E}
+.pro-plan.sel{border-color:var(--brand);background:#f0f9fb;box-shadow:0 0 0 3px rgba(15,129,152,.12)}
+.pro-plan .pp-n{font-size:13px;font-weight:800}
+.pro-plan .pp-m{font-size:32px;font-weight:900;color:var(--brand);line-height:1.1}
+.pro-plan .pp-p{font-size:11px;color:#64748b}
+.pro-plan .pp-d{font-size:11px;color:#475569;margin-top:4px;line-height:1.3}
+.pro-plan .pp-tag{position:absolute;top:-9px;background:linear-gradient(135deg,#C9A84C,#e0c46a);color:#1A1A2E;font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:10px}
 .pro-precio .monto{font-size:42px;font-weight:900;color:var(--brand);line-height:1}
 .pro-precio .periodo{font-size:13px;color:#64748b;margin-top:2px}
 .pro-precio .old{font-size:12px;color:#94a3b8;text-decoration:line-through}
@@ -871,16 +878,23 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
 <div id="proOverlay" class="pro-overlay">
   <div class="pro-box">
     <div class="pro-header">
-      <div class="pro-badge">⭐ VERSIÓN PRO — PRECIO FUNDADORES</div>
-      <h2>💻📱 Tu negocio en línea: PC y celular, sin perder nada</h2>
-      <p>Historial ILIMITADO · Sincronización en la nube · App para Windows (.exe) · Facturación SRI</p>
+      <div class="pro-badge">⭐ VERSIÓN PRO · PAGO ANUAL</div>
+      <h2>Tu negocio en línea: PC y celular, sin perder nada</h2>
+      <p>Nube · PC y Android sincronizados · App para Windows (.exe) · Repetir pedido · Costo, margen y stock</p>
     </div>
     <div class="pro-body">
-      <div class="pro-precio">
-        <div class="old">Precio regular: $69/año</div>
-        <div class="monto">$49</div>
-        <div class="periodo">por año · precio de fundadores</div>
+      <div id="proPlanes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 14px">
+        <button type="button" class="pro-plan" data-plan="cotizar" onclick="proElegirPlan('cotizar')">
+          <span class="pp-n">Pro Cotizar</span><span class="pp-m">$39</span><span class="pp-p">al año</span>
+          <span class="pp-d">Todo Pro, sin facturación electrónica</span>
+        </button>
+        <button type="button" class="pro-plan sel" data-plan="factura" onclick="proElegirPlan('factura')">
+          <span class="pp-tag">Más completo</span>
+          <span class="pp-n">Pro Facturación</span><span class="pp-m">$49</span><span class="pp-p">al año</span>
+          <span class="pp-d">Todo Pro + factura electrónica SRI</span>
+        </button>
       </div>
+      <div style="text-align:center;font-size:11.5px;color:#64748b;margin:-6px 0 12px">La renovación mantiene el mismo valor. La factura electrónica requiere tu cuenta en Datil.</div>
       <!-- Datos de pago -->
       <div class="pro-cuenta">
         <div class="banco">💳 Datos para el depósito / transferencia</div>
@@ -888,19 +902,19 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         <div class="dato"><span class="dat-key">Tipo</span><span class="dat-val">Cuenta de Ahorros</span></div>
         <div class="dato"><span class="dat-key">Número</span><span class="dat-val" id="proNumeroCuenta">4720698400</span></div>
         <div class="dato"><span class="dat-key">Titular</span><span class="dat-val">Ricardo Morales</span></div>
-        <div class="dato"><span class="dat-key">Monto</span><span class="dat-val">$49,00 USD</span></div>
+        <div class="dato"><span class="dat-key">Monto</span><span class="dat-val" id="proMonto">$49,00 USD</span></div>
       </div>
       <!-- Pasos -->
       <div class="pro-steps">
         <ol>
-          <li>Realiza el depósito o transferencia por <b>$49</b></li>
+          <li>Realiza el depósito o transferencia por <b id="proMontoPaso">$49</b></li>
           <li>Envía el comprobante por WhatsApp al <b>0988928651</b></li>
           <li>Recibe tu código de activación en minutos</li>
-          <li>Ingrésalo abajo y listo 🎉</li>
+          <li>Ingrésalo abajo y listo</li>
         </ol>
       </div>
       <!-- WhatsApp -->
-      <button class="pro-wa-btn" onclick="window.open('https://wa.me/593988928651?text='+encodeURIComponent('Hola, realicé el pago de $49 por la versión Pro de RICCHARY Sistema de Cotizaciones. Adjunto comprobante.'),'_blank')">
+      <button class="pro-wa-btn" onclick="proEnviarComprobante()">
         📲 Enviar comprobante por WhatsApp
       </button>
       <!-- Código de activación -->
@@ -1077,41 +1091,67 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         </div>
       </div>
 
+      <!-- Slide: Seguimiento de pedidos -->
+      <div class="onb-slide" data-slide="2b">
+        <h2>📌 Tus pedidos al día</h2>
+        <p style="margin-bottom:12px">La app te avisa qué revisar para que ningún pedido se quede olvidado.</p>
+        <div style="text-align:left;display:grid;gap:9px">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#334155;line-height:1.5">
+            <b style="color:var(--brand)">🔔 Pedidos por revisar</b><br>Al abrir la app verás un aviso con los pedidos que necesitan respuesta: cotizaciones de hace 7 días (<b>¿Confirmado?</b>) y entregas que ya vencieron (<b>¿Entregado?</b>). Responde cada uno con un toque.
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#334155;line-height:1.5">
+            <b style="color:var(--brand)">🗑️ Descartar</b><br>Si una cotización ya no va, toca <b>Descartar</b> en Pedidos por revisar. Deja de preguntar y no pasa a Seguimiento. No se borra: sigue en tu historial.
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#334155;line-height:1.5">
+            <b style="color:var(--brand)">💬 Seguimiento</b><br>En el Historial, el filtro <b>Seguimiento</b> te muestra a qué clientes escribir para cerrar la venta, con el mensaje de WhatsApp listo.
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#334155;line-height:1.5">
+            <b style="color:var(--brand)">📅 Recordatorio de entrega</b><br>Al agendar, el pedido se abre en tu <b>Google Calendar</b>. Antes de guardar el evento elige ahí tu notificación (por ejemplo, 1 día antes): cada persona decide cómo y cuándo le avisa su calendario.
+          </div>
+        </div>
+      </div>
+
       <!-- Slide 3: Versión Free -->
       <div class="onb-slide" data-slide="2">
         <div class="onb-badge onb-badge-free">VERSIÓN GRATIS</div>
-        <h2>✅ Lo que tienes ahora</h2>
+        <h2>✅ Gratis para siempre</h2>
         <ul class="onb-list">
-          <li><b>10 cotizaciones en total</b> — editarlas cuantas veces quieras no cuenta</li>
-          <li>Cotiza, envía y agenda sin restricciones</li>
-          <li>Envío por WhatsApp</li>
+          <li><b>Cotizaciones ilimitadas</b>, guardadas en este dispositivo</li>
+          <li>Envío por WhatsApp, PDF e impresión</li>
           <li>Agendamiento en Google Calendar</li>
-          <li>PDF e impresión</li>
+          <li>Gastos, reporte y comparar meses</li>
+          <li>Catálogo de hasta 5 productos</li>
           <li>Funciona sin internet</li>
         </ul>
+        <p style="font-size:12px;color:#64748b;margin-top:10px">En la versión gratis tus mensajes de WhatsApp llevan al final la línea "Cotización hecha con RICCHARY". Si borras los datos del navegador o cambias de celular, lo guardado en el dispositivo se pierde: con Pro queda respaldado en tu cuenta.</p>
       </div>
 
       <!-- Slide 4: Versión Pro -->
       <div class="onb-slide" data-slide="3">
         <div class="onb-badge onb-badge-pro">VERSIÓN PRO 🔓</div>
         <h2>💻📱 Trabaja en línea desde tu PC y tu celular</h2>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#92400e;line-height:1.45;margin-bottom:8px;text-align:left"><b>7 días gratis:</b> al iniciar sesión con Google por primera vez tienes Pro completo, con facturación incluida, para probarlo.</div>
         <ul class="onb-list">
-          <li>🔄 Cotiza en tu PC, continúa en tu Android — todo en línea, sin perder nada</li>
-          <li>♾️ Cotizaciones ILIMITADAS: sin tope de 10</li>
-          <li>📂 Reutiliza cotizaciones: cargar en formulario y repetir pedido</li>
-          <li>💻 App instalable para Windows (.exe) incluida</li>
-          <li>📄 Facturación electrónica SRI (con Datil)</li>
-          <li>☁️ Respaldo permanente en tu cuenta — nada que configurar</li>
-          <li>💵 Costo y margen de ganancia por ítem</li>
-          <li>📦 Stock de productos con alerta de mínimo</li>
+          <li>☁️ Tus cotizaciones, gastos y catálogo respaldados en tu cuenta</li>
+          <li>🔄 Cotiza en tu PC y continúa en tu Android, sin perder nada</li>
+          <li>🔁 Repetir pedido con un número nuevo</li>
+          <li>💻 App instalable para Windows (.exe)</li>
+          <li>💵 Costo y margen por ítem · 📦 Stock con alerta de mínimo</li>
+          <li>📦 Catálogo sin límite y exportar a Excel</li>
+          <li>Sin la línea "hecha con RICCHARY" en tus mensajes</li>
         </ul>
-        <button class="onb-pro-btn" id="onbProBtn">💬 Quiero la versión Pro</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+          <div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 6px"><div style="font-size:12px;font-weight:800">Pro Cotizar</div><div style="font-size:24px;font-weight:900;color:var(--brand)">$39</div><div style="font-size:11px;color:#64748b">al año · sin facturación</div></div>
+          <div style="border:1.5px solid var(--brand);border-radius:12px;padding:10px 6px;background:#f0f9fb"><div style="font-size:12px;font-weight:800">Pro Facturación</div><div style="font-size:24px;font-weight:900;color:var(--brand)">$49</div><div style="font-size:11px;color:#64748b">al año · con factura SRI</div></div>
+        </div>
+        <p style="font-size:11.5px;color:#94a3b8;margin-top:8px">La renovación mantiene el mismo valor.</p>
+        <button class="onb-pro-btn" id="onbProBtn">💬 Quiero un plan Pro</button>
       </div>
 
       <!-- Slide 5: Cuenta en la nube (login con Google) -->
       <div class="onb-slide" data-slide="4">
         <h2>☁️ Tu cuenta en la nube</h2>
-        <p style="margin-bottom:14px">Inicia sesión con Google y tus cotizaciones y gastos se guardan solos, en todos tus dispositivos.</p>
+        <p style="margin-bottom:14px">Inicia sesión con Google: tu configuración te sigue en todos tus dispositivos y, con Pro o durante tu prueba de 7 días, también tus cotizaciones, gastos y catálogo.</p>
         <ul class="onb-list">
           <li>1️⃣ Entra a <b>⚙️ Configuración</b></li>
           <li>2️⃣ Arriba verás <b>"Cuenta en la nube"</b></li>
@@ -1124,7 +1164,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         </div>
         <div style="margin-top:10px;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px">
           <div style="font-size:12px;color:#475569;line-height:1.55">
-            🧾 Para emitir <b>facturas electrónicas</b> solo llenas la tarjeta <b>Facturación electrónica SRI</b> en Configuración (RUC, clave de Datil y contraseña de tu firma). Ya no se usa Apps Script ni hojas de Google.
+            🧾 Para emitir <b>facturas electrónicas</b> (plan Pro Facturación) solo llenas la tarjeta <b>Facturación electrónica SRI</b> en Configuración: RUC, clave de Datil y contraseña de tu firma. Ya no se usa Apps Script ni hojas de Google.
           </div>
         </div>
       </div>
@@ -1152,7 +1192,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
       <div class="onb-slide" data-slide="6">
         <h2>¡Todo listo!</h2>
         <p>Configura tu empresa y logo en ⚙️ Configuración. Empieza a cotizar ahora mismo.</p>
-        <p style="font-size:12px;color:#94a3b8;margin-top:14px">💡 Puedes volver a ver esta guía cuando quieras desde Configuración → "Ver guía rápida"</p>
+        <p style="font-size:12px;color:#94a3b8;margin-top:14px">💡 Puedes volver a ver esta guía cuando quieras desde Configuración → "Ver guía / Ayuda"</p>
         <a href="https://richardpeluche.github.io/ricchary-v2/RICCHARY_V2_Manual_Usuario.pdf" target="_blank" rel="noopener"
           style="display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:var(--brand);color:#fff;
           text-decoration:none;font-weight:700;font-size:14px;padding:13px 24px;border-radius:10px;
@@ -1501,8 +1541,8 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
       <!-- Facturación electrónica en la nube (sin Apps Script) -->
       <style>#factNubeCard input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0}</style>
       <div id="factNubeCard" style="margin-bottom:12px;padding:12px;border-radius:12px;border:1.5px solid var(--brand);background:var(--brand-light,#E0F4F7)">
-        <div style="font-size:13px;font-weight:800;color:var(--brand)">🧾 Facturación electrónica SRI <span style="font-size:10px;font-weight:800;color:#b45309">SOLO PRO</span></div>
-        <div id="fnEstado" style="font-size:11.5px;margin:4px 0 8px;color:#475569;line-height:1.45">Requiere versión Pro y cuenta en la nube. Inicia sesión con Google (arriba) para configurarla.</div>
+        <div style="font-size:13px;font-weight:800;color:var(--brand)">🧾 Facturación electrónica SRI <span style="font-size:10px;font-weight:800;color:#b45309">PLAN PRO FACTURACIÓN</span></div>
+        <div id="fnEstado" style="font-size:11.5px;margin:4px 0 8px;color:#475569;line-height:1.45">Incluida en el plan Pro Facturación ($49 al año). Inicia sesión con Google (arriba) para configurarla.</div>
         <div id="fnForm" style="display:none">
           <div style="font-size:11px;color:#475569;line-height:1.5;margin-bottom:8px">Necesitas <b>RUC activo</b>, <b>firma electrónica</b> y una cuenta en <a href="https://app.datil.co" target="_blank" style="color:var(--brand);font-weight:700">Datil</a> (el plan de Datil se paga aparte). Tus claves se guardan cifradas en tu cuenta y nunca se muestran.</div>
           <div style="display:flex;gap:6px"><input id="fnRuc" inputmode="numeric" maxlength="13" placeholder="RUC (13 dígitos)" style="flex:1;font-size:13px"><button type="button" id="fnBuscar" style="border:0;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;font-size:12px;padding:0 12px;cursor:pointer">Buscar</button></div>
@@ -1833,14 +1873,8 @@ document.querySelectorAll('.color-btn').forEach(btn=>{
 
 function getHistory(){
   try{
-    const raw = JSON.parse(localStorage.getItem('cot_history')||'[]');
-    // Retención local: Pro = ILIMITADO (sin borrado), Free = 10 días
-    if(localStorage.getItem('ricchary_pro_activado')==='1') return raw;
-    const limite = Date.now() - 10*24*60*60*1000;
-    const filtrado = raw.filter(c => c.id > limite);
-    // Si se eliminaron elementos, actualizar el storage
-    if(filtrado.length !== raw.length) saveHistory(filtrado);
-    return filtrado;
+    // Dic-2026: el plan gratis guarda TODO su historial en el dispositivo (ya no se borra a los 10 días).
+    return JSON.parse(localStorage.getItem('cot_history')||'[]');
   }
   catch(e){ return []; }
 }
@@ -1980,35 +2014,11 @@ function guardarCotizacion(){
     alert('No hay datos que guardar. Completa al menos el cliente o los ítems.');
     return;
   }
-  // Tope real del plan Free. Se cuenta una COTIZACIÓN por cada par
-  // "número de orden + cliente": así editar la misma cotización del mismo
-  // cliente es gratis, pero sobrescribir una orden vieja con OTRO cliente
-  // cuenta como cotización nueva (es una nueva disfrazada).
-  // El registro es aparte del historial: "Borrar historial local" no lo toca.
-  if(!esPro()){
-    const clave = claveCot(cot);
-    let usados = [];
-    try{ usados = JSON.parse(localStorage.getItem('ricchary_nums_usados')||'[]'); }catch(e){}
-    const esNuevo = usados.indexOf(clave) === -1;
-    if(esNuevo && usados.length>=10){
-      if(typeof abrirModalPro==='function') abrirModalPro();
-      return;
-    }
-  }
+  // Plan gratis: cotizaciones ilimitadas en este dispositivo (sin nube). Ya no hay tope de 10.
   let hist = getHistory();
   // Evitar duplicado por id igual (edición)
   hist = hist.filter(c=>c.id!==cot.id && String(c.num)!==String(cot.num));
   hist.unshift(cot);
-  if(!esPro()){
-    const clave = claveCot(cot);
-    let usados = [];
-    try{ usados = JSON.parse(localStorage.getItem('ricchary_nums_usados')||'[]'); }catch(e){}
-    if(usados.indexOf(clave)===-1){
-      usados.push(clave);
-      try{ localStorage.setItem('ricchary_nums_usados', JSON.stringify(usados)); }catch(e){}
-    }
-    if(hist.length>10) hist=hist.slice(0,10);
-  }
   saveHistory(hist);
   showHistSaveBadge();
   syncGuardar(cot);
@@ -2032,6 +2042,7 @@ function claveCot(cot){
 
 // Free agotado = ya usó sus 10 números de orden. Con Pro nunca es true.
 function freeAgotado(){
+  return false; // sin tope desde dic-2026
   if(esPro()) return false;
   try{
     var usados = JSON.parse(localStorage.getItem('ricchary_nums_usados')||'[]');
@@ -2251,11 +2262,10 @@ function renderHistorial(){
       </div>
       <div class="hist-card-items">${(cot.items||[]).slice(0,3).map(it=>`• ${it.qty} × ${it.desc}`).join('<br>')+(cot.items.length>3?`<br><small>+${cot.items.length-3} ítems más...</small>`:'')}</div>
       <div class="hist-card-actions">
-        ${!freeAgotado()
-          ? `<button class="btn-hist-load" onclick="cargarCotizacion(window._hist[${idx}])">📂 Cargar en formulario</button>
-             <button class="btn-hist-load" style="background:#7c3aed" onclick="repetirCotizacion(window._hist[${idx}])">🔁 Repetir pedido</button>`
-          : `<button class="btn-hist-load" style="opacity:.65" onclick="abrirModalPro()">🔒 Cargar en formulario</button>
-             <button class="btn-hist-load" style="background:#7c3aed;opacity:.65" onclick="abrirModalPro()">🔒 Repetir pedido</button>`
+        <button class="btn-hist-load" onclick="cargarCotizacion(window._hist[${idx}])">📂 Cargar en formulario</button>
+        ${esPro()
+          ? `<button class="btn-hist-load" style="background:#7c3aed" onclick="repetirCotizacion(window._hist[${idx}])">🔁 Repetir pedido</button>`
+          : `<button class="btn-hist-load" style="background:#7c3aed;opacity:.65" onclick="abrirModalPro()">🔒 Repetir pedido</button>`
         }
         ${filtro==='seguimiento'?`${(parseFloat(String(cot.abono||'').replace(',','.'))||0)>0?'<span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;align-self:center">con abono</span>':''}<button class="btn-hist-agenda" style="background:#25D366" onclick="hacerSeguimiento(window._hist[${idx}])">💬 Seguimiento ${((window.segInfo?window.segInfo(cot).n:0)||0)+1}/3</button>`:''}
         <button class="btn-hist-agenda" onclick="agendarDesdeCot(window._hist[${idx}])">${yaAgendado(cot.num)?'🔁 Reagendar':'📅 Agendar'}</button>
@@ -2440,8 +2450,28 @@ function esPro(){
   const exp = parseInt(localStorage.getItem(PRO_EXP)||'0');
   return localStorage.getItem(PRO_KEY) === '1' && Date.now() < exp;
 }
+// Planes: 'cotizar' ($39/año) y 'factura' ($49/año, con facturación SRI). La prueba de 7 días es 'factura'.
+function proPlan(){ return localStorage.getItem('ricchary_pro_plan') === 'cotizar' ? 'cotizar' : 'factura'; }
+function esProFactura(){ return esPro() && proPlan() === 'factura'; }
+function esPrueba(){ return esPro() && localStorage.getItem('ricchary_pro_origen') === 'prueba'; }
+function diasPro(){ const e = parseInt(localStorage.getItem(PRO_EXP)||'0'); return Math.max(0, Math.ceil((e-Date.now())/86400000)); }
+const PRO_PRECIOS = { cotizar:39, factura:49 };
+let _proPlanSel = 'factura';
+function proElegirPlan(p){
+  _proPlanSel = p === 'cotizar' ? 'cotizar' : 'factura';
+  document.querySelectorAll('.pro-plan').forEach(b => b.classList.toggle('sel', b.getAttribute('data-plan') === _proPlanSel));
+  const m = PRO_PRECIOS[_proPlanSel];
+  const a = document.getElementById('proMonto'); if(a) a.textContent = '$' + m + ',00 USD';
+  const b = document.getElementById('proMontoPaso'); if(b) b.textContent = '$' + m;
+}
+function proEnviarComprobante(){
+  const nom = _proPlanSel === 'cotizar' ? 'Pro Cotizar' : 'Pro Facturación';
+  const t = 'Hola, realicé el pago de $' + PRO_PRECIOS[_proPlanSel] + ' por el plan ' + nom + ' (anual) de RICCHARY Gestión Comercial. Adjunto comprobante.';
+  window.open('https://wa.me/593988928651?text=' + encodeURIComponent(t), '_blank');
+}
 
-function abrirModalPro(){
+function abrirModalPro(plan){
+  proElegirPlan(plan === 'cotizar' ? 'cotizar' : 'factura');
   document.getElementById('proOverlay').classList.add('show');
   document.getElementById('proCodigoInput').value = '';
   document.getElementById('proMsg').textContent = '';
@@ -2475,12 +2505,16 @@ async function activarCodigo(){
     const r = await sb.functions.invoke('pro-canjear', { body: { codigo } });
     const j = r && r.data;
     if(!j || !j.ok){ err('❌ ' + ((j && j.error) || 'No se pudo activar. Revisa tu conexión.')); return; }
+    const yaEraPro = esPro();
     localStorage.setItem(PRO_KEY, '1');
     localStorage.setItem(PRO_EXP, String(j.expira));
+    if(j.plan) localStorage.setItem('ricchary_pro_plan', j.plan === 'cotizar' ? 'cotizar' : 'factura');
+    localStorage.setItem('ricchary_pro_origen', j.origen || 'codigo');
     if(j.dueno) localStorage.setItem('ricchary_es_dueno', '1');
+    if(!yaEraPro){ try{ window.nubePullTodo && window.nubePullTodo(); }catch(e){} }
     input.classList.add('ok');
     msg.className = 'pro-msg ok';
-    msg.textContent = '✅ ¡Versión Pro activada en tu cuenta!';
+    msg.textContent = '✅ ¡' + (j.plan === 'cotizar' ? 'Pro Cotizar' : 'Pro Facturación') + ' activado en tu cuenta!';
     setTimeout(()=>{ cerrarModalPro(); actualizarEstadoPro(); syncStatus('🎉 ¡Versión Pro activada!', '#16a34a'); }, 1300);
   }catch(e){
     err('❌ No se pudo activar. Revisa tu conexión e intenta de nuevo.');
@@ -2505,11 +2539,15 @@ function actualizarEstadoPro(){
   if(!estado) return;
   if(activado){
     // Pro activo — mostrar sección completa
-    estado.textContent = '✅ Pro activo';
+    estado.textContent = esPrueba() ? ('🎁 Prueba Pro: ' + diasPro() + ' día' + (diasPro()===1?'':'s')) : (proPlan()==='cotizar' ? '✅ Pro Cotizar activo' : '✅ Pro Facturación activo');
     estado.style.color = '#16a34a';
     estado.style.fontWeight = '700';
     if(syncInput) syncInput.value = url;
-    if(btnDesbloquear) btnDesbloquear.style.display = 'none';
+    if(btnDesbloquear){
+      const mejorar = esPrueba() || proPlan()==='cotizar';
+      btnDesbloquear.style.display = mejorar ? 'inline-block' : 'none';
+      btnDesbloquear.textContent = esPrueba() ? '🔓 Elegir mi plan' : '⬆️ Pasar a Pro Facturación';
+    }
     if(cfgProSection) cfgProSection.style.opacity = '1';
     // Mostrar instructivo unificado
     const syncDiv = document.querySelector('#cfgProSection [style*="margin-bottom:12px"]');
@@ -2519,7 +2557,7 @@ function actualizarEstadoPro(){
     estado.textContent = '⭕ Sin activar';
     estado.style.color = '#94a3b8';
     estado.style.fontWeight = '400';
-    if(btnDesbloquear) btnDesbloquear.style.display = 'inline-block';
+    if(btnDesbloquear){ btnDesbloquear.style.display = 'inline-block'; btnDesbloquear.textContent = '🔓 Activar versión Pro'; }
     // Ocultar instructivo hasta activar
     const syncDiv = document.querySelector('#cfgProSection [style*="margin-bottom:12px"]');
     if(syncDiv) syncDiv.style.display = 'none';
@@ -2776,7 +2814,8 @@ document.getElementById('waBtn').onclick=()=>{
     + `💰 *TOTAL: ${cot.total}*${abonoTxt}${entregaTxt}\n`
     + `${'─'.repeat(22)}\n`
     + `${(localStorage.getItem('cfg_cierre')||'').trim() || 'Cualquier consulta estamos a su disposición. 🙌'}\n`
-    + (brandLink ? `\n🌐 ${brandLink}` : ``);
+    + (brandLink ? `\n🌐 ${brandLink}` : ``)
+    + (esPro() ? `` : `\n\n_Cotización hecha con RICCHARY · App gratis: https://richardpeluche.github.io/_`);
 
   // Normalizar teléfono Ecuador: 09XXXXXXXX -> 5939XXXXXXXX
   let tel = (cot.telefono||'').replace(/[^0-9]/g,'');
@@ -2887,9 +2926,9 @@ window.exportarExcel = function(){
       return;
     }
     const _nube = !!(window.factNubeLista && window.factNubeLista());
-    if(_nube && typeof esPro==='function' && !esPro()){
-      alert('⚠️ La facturación electrónica es parte de la versión Pro.');
-      if(typeof abrirModalPro==='function') abrirModalPro();
+    if(_nube && typeof esProFactura==='function' && !esProFactura()){
+      alert(esPro() ? '⚠️ Tu plan Pro Cotizar no incluye facturación electrónica. Pásate al plan Pro Facturación ($49 al año).' : '⚠️ La facturación electrónica es parte del plan Pro Facturación ($49 al año).');
+      if(typeof abrirModalPro==='function') abrirModalPro('factura');
       return;
     }
     if(!SYNC_ON && !_nube){
@@ -3073,6 +3112,7 @@ window.exportarExcel = function(){
     var _irNovedades = !!localStorage.getItem('ricchary_v2_novedades_visto') && !localStorage.getItem('ricchary_v2_novedades2_visto');
     let actual = 0;
     const slides = ob.querySelectorAll('.onb-slide');
+    try{ const dc = ob.querySelector('.onb-dots'); if(dc) dc.innerHTML = Array.from(slides).map((_,i)=>'<span class="onb-dot'+(i===0?' active':'')+'"></span>').join(''); }catch(e){}
     const dots = ob.querySelectorAll('.onb-dot');
     const btnNext = document.getElementById('onbNext');
     const btnSkip = document.getElementById('onbSkip');
@@ -3103,8 +3143,8 @@ window.exportarExcel = function(){
     const proBtn = document.getElementById('onbProBtn');
     if(proBtn){
       proBtn.onclick = ()=>{
-        const msg = encodeURIComponent('Hola, estoy usando la app de cotizaciones y quiero activar la VERSIÓN PRO (sincronización en la nube y facturación electrónica). ¿Me ayudas?');
-        window.open(`https://wa.me/${WA_PRO}?text=${msg}`,'_blank');
+        try{ ob.classList.remove('show'); localStorage.setItem('ricchary_v2_novedades_visto','1'); }catch(e){}
+        if(typeof abrirModalPro==='function') abrirModalPro('factura');
       };
     }
 
@@ -6037,6 +6077,9 @@ window.addEventListener('load', async ()=>{
     }catch(e){ return null; }
   }
   async function uidActual(){
+    // La nube de datos (cotizaciones, gastos, catálogo) es de Pro o de la prueba de 7 días.
+    // El plan gratis guarda todo en este dispositivo.
+    try{ if(typeof esPro==='function' && !esPro()) return null; }catch(e){}
     var s = await sesionActual();
     return s && s.user ? s.user.id : null;
   }
@@ -6591,7 +6634,12 @@ window.addEventListener('load', async ()=>{
   sb.auth.onAuthStateChange(function(event, session){
     currentUser = session ? session.user : null;
     renderAuthUI();
-    if(currentUser && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')){
+    if(currentUser && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) window.nubePullTodo();
+  });
+  window.nubePullTodo = function(){
+    if(!currentUser) return;
+    try{ if(typeof esPro==='function' && !esPro()) return; }catch(e){}
+    {
       try{ window.syncNextOrden().then(function(n){ if(n && typeof setOrdenActual==='function') setOrdenActual(n); }); }catch(e){}
       try{ window.syncListar().then(function(){ try{ if(typeof renderHistorial==='function') renderHistorial(); }catch(e2){} }); }catch(e){}
       nubePullGastos();
@@ -6605,7 +6653,7 @@ window.addEventListener('load', async ()=>{
         syncCatalogo(__prodsLocales).then(function(){ nubePullCatalogo(); });
       }catch(e){ nubePullCatalogo(); }
     }
-  });
+  };
 
   window.addEventListener('load', function(){
     var b1 = $('nubeLoginBtn');  if(b1) b1.onclick = function(){ window.nubeLogin(); };
@@ -6884,7 +6932,7 @@ window.addEventListener('load', function(){
   window.stkCalcular=calcular;
 
   /* ---------- Nube ---------- */
-  async function uid(){ try{ var sb=window.__sbClient; if(!sb) return null; var r=await sb.auth.getSession(); return r&&r.data&&r.data.session?r.data.session.user.id:null; }catch(e){ return null; } }
+  async function uid(){ try{ if(typeof esPro==='function' && !esPro()) return null; var sb=window.__sbClient; if(!sb) return null; var r=await sb.auth.getSession(); return r&&r.data&&r.data.session?r.data.session.user.id:null; }catch(e){ return null; } }
   async function subirPendientes(){
     var u=await uid(); if(!u) return; var sb=window.__sbClient, ms=movs(), cambio=false;
     for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.nid) continue;
@@ -7023,7 +7071,7 @@ window.addEventListener('load', function(){
   function lista(){ try{ return JSON.parse(localStorage.getItem(K)||'[]'); }catch(e){ return []; } }
   function guardar(a){ try{ localStorage.setItem(K,JSON.stringify(a)); }catch(e){} }
   function telWa(t){ t=String(t||'').replace(/[^0-9]/g,''); if(t.indexOf('0')===0) t='593'+t.slice(1); else if(t.length===9) t='593'+t; return t; }
-  async function uid(){ try{ var sb=window.__sbClient; if(!sb) return null; var r=await sb.auth.getSession(); return r&&r.data&&r.data.session?r.data.session.user.id:null; }catch(e){ return null; } }
+  async function uid(){ try{ if(typeof esPro==='function' && !esPro()) return null; var sb=window.__sbClient; if(!sb) return null; var r=await sb.auth.getSession(); return r&&r.data&&r.data.session?r.data.session.user.id:null; }catch(e){ return null; } }
   async function subir(){
     var u=await uid(); if(!u) return; var a=lista(), cambio=false;
     for(var i=0;i<a.length;i++){ var p=a[i]; if(p.nid) continue;
@@ -7134,6 +7182,7 @@ window.addEventListener('load', function(){
     <button class="modal-close" onclick="document.getElementById('proAdminModal').classList.remove('open')">✕</button>
     <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-bottom:14px">
       <div style="font-size:12.5px;font-weight:800;color:#92400e;margin-bottom:8px">Generar código para un cliente</div>
+      <select id="paPlan" style="width:100%;margin-bottom:8px;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;font-weight:700"><option value="factura">Pro Facturación · $49</option><option value="cotizar">Pro Cotizar · $39</option></select>
       <div style="display:grid;grid-template-columns:1fr 110px;gap:8px">
         <input id="paNota" placeholder="Cliente (ej. Juan Pérez)" style="min-width:0;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px">
         <select id="paDias" style="min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px"><option value="365">1 año</option><option value="180">6 meses</option><option value="30">1 mes</option><option value="7">7 días</option></select>
@@ -7207,21 +7256,45 @@ window.addEventListener('load', function(){
   async function sincronizarPro(){
     var s=await sesion(); if(!s) return;
     try{
-      var r=await sb().from('licencias').select('expira').eq('user_id',s.user.id).maybeSingle();
+      var antes=(typeof esPro==='function') && esPro();
+      var r=await sb().from('licencias').select('expira,plan,origen').eq('user_id',s.user.id).maybeSingle();
       if(r.error) return;
       var expLocal=parseInt(localStorage.getItem(PE)||'0'), activoLocal=localStorage.getItem(PK)==='1' && Date.now()<expLocal;
+      function aplicarLic(exp, plan, origen){
+        localStorage.setItem(PK, exp>Date.now()?'1':'0'); localStorage.setItem(PE, String(exp));
+        localStorage.setItem('ricchary_pro_plan', plan==='cotizar'?'cotizar':'factura');
+        localStorage.setItem('ricchary_pro_origen', origen||'');
+      }
       if(r.data){
-        var e=new Date(r.data.expira).getTime();
-        localStorage.setItem(PK, e>Date.now()?'1':'0'); localStorage.setItem(PE, String(e));
+        aplicarLic(new Date(r.data.expira).getTime(), r.data.plan, r.data.origen);
       }else if(activoLocal){
         // Activación antigua de este dispositivo: pasarla a la cuenta
         var m=await sb().functions.invoke('pro-canjear',{ body:{ migrar:true, expira:expLocal } });
-        if(m && m.data && m.data.ok){ localStorage.setItem(PE, String(m.data.expira)); }
+        if(m && m.data && m.data.ok){ aplicarLic(m.data.expira, m.data.plan, m.data.origen); }
+      }else{
+        // Cuenta nueva: prueba Pro de 7 días (una sola vez por cuenta)
+        var t=await sb().functions.invoke('pro-canjear',{ body:{ prueba:true } });
+        if(t && t.data && t.data.ok && t.data.expira){
+          aplicarLic(t.data.expira, t.data.plan, t.data.origen);
+          if(t.data.nueva){ setTimeout(function(){ try{ bienvenidaPrueba(); }catch(e){} }, 800); }
+        }
       }
+      if(!antes && esPro()){ try{ window.nubePullTodo && window.nubePullTodo(); }catch(e){} }
       if((s.user.email||'').toLowerCase()===DUENO) localStorage.setItem('ricchary_es_dueno','1');
       try{ if(typeof actualizarEstadoPro==='function') actualizarEstadoPro(); }catch(e){}
     }catch(e){}
     avisoVence(); botonAdmin();
+  }
+  function bienvenidaPrueba(){
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px';
+    d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:22px;font-family:inherit;text-align:center">'+
+      '<div style="font-size:12px;font-weight:800;color:#b45309;letter-spacing:.04em">PRUEBA GRATIS</div>'+
+      '<div style="font-size:20px;font-weight:900;color:#0F8198;margin:6px 0">Tienes 7 días de Pro</div>'+
+      '<div style="font-size:13.5px;color:#475569;line-height:1.5">Prueba todo: tus cotizaciones en la nube, PC y celular sincronizados, repetir pedido, costo y margen, stock y facturación electrónica.<br><br>Al terminar la prueba no pierdes nada: sigues cotizando gratis en este dispositivo. Si eliges un plan Pro, tu nube vuelve a aparecer completa.</div>'+
+      '<button style="margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;background:#0F8198;color:#fff;font-weight:800;font-size:14px;cursor:pointer">Empezar</button></div>';
+    d.querySelector('button').onclick=function(){ d.remove(); };
+    document.body.appendChild(d);
   }
   function avisoVence(){
     var el=$('proVenceAviso'); if(!el) return;
@@ -7229,7 +7302,10 @@ window.addEventListener('load', function(){
     if(!on || !e || e>Date.now()+31*86400000){ el.style.display='none'; return; }
     var dias=Math.ceil((e-Date.now())/86400000), f=new Date(e).toLocaleDateString('es-EC');
     el.style.display='block'; el.style.background=dias<=7?'#fee2e2':'#fef3c7'; el.style.color=dias<=7?'#991b1b':'#92400e';
-    el.innerHTML = dias>0 ? '⏳ Tu Pro vence el <b>'+f+'</b> ('+dias+' día'+(dias>1?'s':'')+'). Renueva para no perder las funciones Pro.' : 'Tu Pro venció el <b>'+f+'</b>. Tu historial sigue guardado en tu cuenta.';
+    var prueba=localStorage.getItem('ricchary_pro_origen')==='prueba';
+    el.innerHTML = prueba
+      ? (dias>0 ? '🎁 Tu prueba Pro termina el <b>'+f+'</b> ('+dias+' día'+(dias>1?'s':'')+'). Elige un plan para seguir con la nube y las funciones Pro.' : 'Tu prueba Pro terminó el <b>'+f+'</b>. Sigues cotizando gratis en este dispositivo; tus datos en la nube te esperan si eliges un plan.')
+      : (dias>0 ? '⏳ Tu Pro vence el <b>'+f+'</b> ('+dias+' día'+(dias>1?'s':'')+'). Renueva para no perder las funciones Pro.' : 'Tu Pro venció el <b>'+f+'</b>. Tu historial sigue guardado en tu cuenta.');
     try{ var k='ricchary_pro_aviso_'+new Date().toISOString().slice(0,10); if(dias>0 && !localStorage.getItem(k)){ _set.call(localStorage,k,'1'); setTimeout(function(){ if(typeof syncStatus==='function') syncStatus('⏳ Tu Pro vence el '+f,'#b45309'); },4000); } }catch(x){}
   }
   async function botonAdmin(){
@@ -7244,31 +7320,36 @@ window.addEventListener('load', function(){
     var l=$('paLista'); l.textContent='Cargando…';
     var j=await adm({accion:'listar'}).catch(function(){ return null; });
     if(!j || !j.ok){ l.textContent='No se pudo cargar la lista.'; return; }
+    var NOMPLAN={cotizar:'Cotizar',factura:'Facturación',pro:'Facturación'};
     var lic=(j.licencias||[]).map(function(x){
+      var etq=(x.origen==='prueba'?'Prueba · ':'')+(NOMPLAN[x.plan]||'Facturación');
+      var ext=(new Date(x.expira).getFullYear()<9000)?' <button onclick="proAdminExtender(\''+esc(x.user_id)+'\')" style="border:0;background:none;color:#0F8198;font-size:11.5px;font-weight:800;cursor:pointer">+7 días</button>':'';
+      x._etq=etq; x._ext=ext;
       var venc=new Date(x.expira).getTime()<Date.now(), vida=new Date(x.expira).getFullYear()>9000;
-      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span>'+esc(x.email||x.user_id)+'</span><b style="color:'+(venc?'#b91c1c':'#15803d')+'">'+(vida?'de por vida':(venc?'venció ':'hasta ')+fecha(x.expira))+'</b></div>';
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span>'+esc(x.email||x.user_id)+'<br><small style="color:#64748b">'+x._etq+'</small></span><span style="text-align:right"><b style="color:'+(venc?'#b91c1c':'#15803d')+'">'+(vida?'de por vida':(venc?'venció ':'hasta ')+fecha(x.expira))+'</b>'+x._ext+'</span></div>';
     }).join('') || '<div style="color:#94a3b8">Aún nadie tiene Pro en la nube.</div>';
     var cods=(j.codigos||[]).map(function(c){
-      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span><b style="font-family:monospace">'+esc(c.codigo)+'</b><br><small style="color:#64748b">'+esc(c.nota||'')+' · '+c.dias+' días</small></span>'+
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span><b style="font-family:monospace">'+esc(c.codigo)+'</b><br><small style="color:#64748b">'+(c.plan==='cotizar'?'Cotizar':'Facturación')+' · '+esc(c.nota||'')+' · '+c.dias+' días</small></span>'+
         (c.usado_por? '<small style="color:#15803d">usado por '+esc(c.email)+'<br>'+fecha(c.usado_en)+'</small>' : '<button onclick="proAdminAnular(\''+esc(c.codigo)+'\')" style="border:0;background:none;color:#b91c1c;font-size:12px;cursor:pointer">Anular</button>')+'</div>';
     }).join('') || '<div style="color:#94a3b8">Aún no generas códigos.</div>';
     l.innerHTML='<div style="font-weight:800;color:#0F8198;margin-bottom:4px">Clientes con Pro</div>'+lic+'<div style="font-weight:800;color:#0F8198;margin:14px 0 4px">Códigos generados</div>'+cods;
   }
   window.proAdminAbrir=function(){ $('proAdminModal').classList.add('open'); $('paNuevo').innerHTML=''; pintarLista(); };
   window.proAdminGenerar=async function(){
-    var nota=($('paNota').value||'').trim(), dias=$('paDias').value;
+    var nota=($('paNota').value||'').trim(), dias=$('paDias').value, plan=$('paPlan').value;
     $('paNuevo').innerHTML='<div style="margin-top:8px;color:#64748b">Generando…</div>';
-    var j=await adm({accion:'generar', nota:nota, dias:dias}).catch(function(){ return null; });
+    var j=await adm({accion:'generar', nota:nota, dias:dias, plan:plan}).catch(function(){ return null; });
     if(!j || !j.ok){ $('paNuevo').innerHTML='<div style="margin-top:8px;color:#b91c1c">No se pudo generar.</div>'; return; }
-    var txt='¡Gracias por tu compra! Tu código de RICCHARY Pro es: *'+j.codigo+'*\n\n1. Abre la app → ⚙️ Configuración e inicia sesión con Google.\n2. Toca "Activar versión Pro" y escribe tu código.\n\nTu Pro queda en tu cuenta y funciona en todos tus dispositivos.';
+    var txt='¡Gracias por tu compra! Tu código de RICCHARY '+(j.plan==='cotizar'?'Pro Cotizar':'Pro Facturación')+' es: *'+j.codigo+'*\n\n1. Abre la app → ⚙️ Configuración e inicia sesión con Google.\n2. Toca "Activar versión Pro" y escribe tu código.\n\nTu Pro queda en tu cuenta y funciona en todos tus dispositivos.';
     $('paNuevo').innerHTML='<div style="margin-top:10px;background:#fff;border:1.5px solid #C9A84C;border-radius:10px;padding:10px;text-align:center">'+
-      '<div style="font-family:monospace;font-size:20px;font-weight:800;letter-spacing:.06em">'+esc(j.codigo)+'</div><small style="color:#64748b">'+j.dias+' días'+(nota?' · '+esc(nota):'')+' · un solo uso</small>'+
+      '<div style="font-family:monospace;font-size:20px;font-weight:800;letter-spacing:.06em">'+esc(j.codigo)+'</div><small style="color:#64748b">'+(j.plan==='cotizar'?'Pro Cotizar':'Pro Facturación')+' · '+j.dias+' días'+(nota?' · '+esc(nota):'')+' · un solo uso</small>'+
       '<div style="display:flex;gap:6px;margin-top:8px"><button id="paCopiar" style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:700;cursor:pointer">Copiar código</button>'+
       '<button id="paWa" style="flex:1;padding:8px;border:0;border-radius:8px;background:#25D366;color:#fff;font-weight:800;cursor:pointer">Enviar por WhatsApp</button></div></div>';
     $('paCopiar').onclick=function(){ try{ navigator.clipboard.writeText(j.codigo); this.textContent='¡Copiado!'; }catch(e){} };
     $('paWa').onclick=function(){ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); };
     $('paNota').value=''; pintarLista();
   };
+  window.proAdminExtender=async function(uid){ if(!confirm('¿Sumar 7 días a esta cuenta?')) return; var j=await adm({accion:'extender',user_id:uid,dias:7}).catch(function(){ return null; }); if(!j||!j.ok) alert((j&&j.error)||'No se pudo extender.'); pintarLista(); };
   window.proAdminAnular=async function(c){ if(!confirm('¿Anular el código '+c+'? Ya no se podrá usar.')) return; await adm({accion:'anular',codigo:c}).catch(function(){}); pintarLista(); };
 
   /* ---------- arranque ---------- */
@@ -7322,13 +7403,13 @@ window.addEventListener('load', function(){
     var lista=!!(cfg.tiene_key && cfg.tiene_firma && cfg.ruc);
     ambiente(lista);
     try{ localStorage.setItem(FLAG, lista?'1':'0'); }catch(e){}
-    var pro=true; try{ pro=esPro(); }catch(e){}
-    estado(lista ? '✅ <b>Lista para facturar</b> desde cualquier dispositivo con tu cuenta. RUC '+cfg.ruc+(pro?'':'<br><b style="color:#b45309">Activa la versión Pro para emitir facturas.</b>') : 'Completa tus datos para emitir facturas desde la app.'+(pro?'':' Para emitir necesitas activar la versión Pro.'), lista?'#15803d':'#475569');
+    var pro=true; try{ pro=esProFactura(); }catch(e){}
+    estado(lista ? '✅ <b>Lista para facturar</b> desde cualquier dispositivo con tu cuenta. RUC '+cfg.ruc+(pro?'':'<br><b style="color:#b45309">Para emitir facturas necesitas el plan Pro Facturación.</b>') : 'Completa tus datos para emitir facturas desde la app.'+(pro?'':' Para emitir necesitas el plan Pro Facturación.'), lista?'#15803d':'#475569');
   }
   async function cargar(){
     if(!$('fnForm')) return;
     var s=await sesion();
-    if(!s){ $('fnForm').style.display='none'; ambiente(false); estado('Requiere versión Pro y cuenta en la nube. Inicia sesión con Google (arriba) para configurarla.'); return; }
+    if(!s){ $('fnForm').style.display='none'; ambiente(false); estado('Incluida en el plan Pro Facturación ($49 al año). Inicia sesión con Google (arriba) para configurarla.'); return; }
     var j=await inv({ accion:'cfg_get' });
     if(j && j.ok) pintar(j.cfg); else { $('fnForm').style.display='block'; estado('No se pudo leer tu configuración de facturación.','#b45309'); }
   }
