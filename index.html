@@ -1391,18 +1391,6 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
 
     <button type="button" id="btnVerGuia" style="width:100%;background:#ffffff;color:var(--brand);border:1px solid #cfe0f7;padding:12px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:16px">❓ Ver guía / Ayuda</button>
 
-    <label id="mgCfgRow" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:16px;cursor:pointer;font-size:13px">
-      <input type="checkbox" id="mgCfgChk" style="margin-top:2px">
-      <span><b>Ver costo y margen al cotizar</b> <span id="mgCfgPro" style="font-size:10px;font-weight:800;color:#b45309"></span><br>
-      <span style="font-size:11.5px;color:var(--muted)">Muestra bajo cada ítem tu costo y la ganancia. Es privado: no sale en el PDF, la impresión ni el WhatsApp.</span></span>
-    </label>
-
-    <label id="stkCfgRow" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:16px;cursor:pointer;font-size:13px">
-      <input type="checkbox" id="stkCfgChk" style="margin-top:2px">
-      <span><b>Llevar stock de productos</b> <span id="stkCfgPro" style="font-size:10px;font-weight:800;color:#b45309"></span><br>
-      <span style="font-size:11.5px;color:var(--muted)">Ingresas tu stock y se descuenta solo con cada pedido Entregado del catálogo. Lo anulado no descuenta.</span></span>
-    </label>
-
     <!-- ====== CUENTA / NUBE (V2 · Supabase) ====== -->
     <div class="nube-card">
       <div class="nube-head">
@@ -1410,9 +1398,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
         <span class="t">Cuenta en la nube</span>
       </div>
       <div class="nube-sub">
-        Inicia sesión con Google y tus cotizaciones y gastos se guardan solos,
-        en todos tus dispositivos. Reemplaza la configuración manual de abajo
-        para el historial — ya no hace falta copiar ninguna URL.
+        Inicia sesión con Google y tus cotizaciones, gastos y configuración se guardan solos y aparecen en todos tus dispositivos (celular y PC).
       </div>
       <div id="nubeLoggedOut">
         <button type="button" class="nube-btn" id="nubeLoginBtn">
@@ -1438,25 +1424,6 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
     </div>
 
     <div class="cfg-group">
-      <label>🧾 Impuesto por defecto</label>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input type="text" id="cfgImpNombre" placeholder="IVA" style="flex:1"
-               title="Cómo se llama en tu país: IVA, IGV, ITBMS, VAT...">
-        <div style="display:flex;align-items:center;gap:4px">
-          <input type="number" id="cfgImpTasa" step="0.01" min="0" max="100"
-                 placeholder="0" style="width:82px;text-align:center">
-          <span style="font-weight:700;color:#546E7A">%</span>
-        </div>
-      </div>
-      <small style="display:block;color:#546E7A;font-size:11.5px;line-height:1.45;margin-top:6px">
-        Es el valor con el que arranca cada cotización nueva; puedes cambiarlo en una
-        cotización puntual. <b>No modifica las cotizaciones ya guardadas</b>, que conservan
-        su propia tasa.<br>
-        Ecuador: 15% general, 0% si eres RIMPE Negocio Popular.
-      </small>
-    </div>
-
-    <div class="cfg-group">
       <label>🖼️ Logo horizontal (banner superior)</label>
       <div class="cfg-logo-preview" id="cfgLogoPreview" title="Clic para cambiar logo">
         <span>Clic para subir logo</span>
@@ -1475,7 +1442,25 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
     </div>
 
     <div class="cfg-group">
+      <label>🧾 Impuesto por defecto</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="cfgImpNombre" placeholder="IVA" style="flex:1"
+               title="Cómo se llama en tu país: IVA, IGV, ITBMS, VAT...">
+        <div style="display:flex;align-items:center;gap:4px">
+          <input type="number" id="cfgImpTasa" step="0.01" min="0" max="100"
+                 placeholder="0" style="width:82px;text-align:center">
+          <span style="font-weight:700;color:#546E7A">%</span>
+        </div>
+      </div>
+      <div id="cfgImpAviso" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:12px;line-height:1.45"><b>Aún no eliges tu impuesto.</b> Escribe tu tasa (Ecuador: 15%, o 0% si eres RIMPE Negocio Popular) y toca Guardar configuración.</div>
+      <small style="display:block;color:#546E7A;font-size:11.5px;line-height:1.45;margin-top:6px">
+        Es el valor con el que arranca cada cotización nueva; puedes cambiarlo en una
+        cotización puntual. <b>No modifica las cotizaciones ya guardadas</b>, que conservan
+        su propia tasa.<br>
+        Ecuador: 15% general, 0% si eres RIMPE Negocio Popular.
+      </small>
     </div>
+
     <div class="cfg-group">
       <label>💬 Frase final del mensaje de WhatsApp</label>
       <input type="text" id="cfgCierre" maxlength="160" placeholder="Cualquier consulta estamos a su disposición. 🙌">
@@ -1500,12 +1485,24 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
       <div id="proVenceAviso" style="display:none;margin:-2px 0 10px;padding:8px 11px;border-radius:9px;font-size:12px"></div>
       <button type="button" id="proAdminBtn" onclick="proAdminAbrir()" style="display:none;width:100%;margin-bottom:12px;padding:9px;border-radius:9px;border:1.5px dashed #C9A84C;background:#fffbeb;color:#92400e;font-weight:800;font-size:12.5px;cursor:pointer">🔑 Administrar Pro (solo tú)</button>
 
+    <label id="mgCfgRow" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:#fff;cursor:pointer;font-size:13px">
+      <input type="checkbox" id="mgCfgChk" style="margin-top:2px">
+      <span><b>Ver costo y margen al cotizar</b> <span id="mgCfgPro" style="font-size:10px;font-weight:800;color:#b45309"></span><br>
+      <span style="font-size:11.5px;color:var(--muted)">Muestra bajo cada ítem tu costo y la ganancia. Es privado: no sale en el PDF, la impresión ni el WhatsApp.</span></span>
+    </label>
+
+    <label id="stkCfgRow" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:#fff;cursor:pointer;font-size:13px">
+      <input type="checkbox" id="stkCfgChk" style="margin-top:2px">
+      <span><b>Llevar stock de productos</b> <span id="stkCfgPro" style="font-size:10px;font-weight:800;color:#b45309"></span><br>
+      <span style="font-size:11.5px;color:var(--muted)">Ingresas tu stock y se descuenta solo con cada pedido Entregado del catálogo. Lo anulado no descuenta.</span></span>
+    </label>
+
       <!-- Sincronización + Facturación unificada -->
       <!-- Facturación electrónica en la nube (sin Apps Script) -->
       <style>#factNubeCard input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0}</style>
       <div id="factNubeCard" style="margin-bottom:12px;padding:12px;border-radius:12px;border:1.5px solid var(--brand);background:var(--brand-light,#E0F4F7)">
-        <div style="font-size:13px;font-weight:800;color:var(--brand)">🧾 Facturación electrónica SRI</div>
-        <div id="fnEstado" style="font-size:11.5px;margin:4px 0 8px;color:#475569;line-height:1.45">Inicia sesión con Google (arriba) para configurarla.</div>
+        <div style="font-size:13px;font-weight:800;color:var(--brand)">🧾 Facturación electrónica SRI <span style="font-size:10px;font-weight:800;color:#b45309">SOLO PRO</span></div>
+        <div id="fnEstado" style="font-size:11.5px;margin:4px 0 8px;color:#475569;line-height:1.45">Requiere versión Pro y cuenta en la nube. Inicia sesión con Google (arriba) para configurarla.</div>
         <div id="fnForm" style="display:none">
           <div style="font-size:11px;color:#475569;line-height:1.5;margin-bottom:8px">Necesitas <b>RUC activo</b>, <b>firma electrónica</b> y una cuenta en <a href="https://app.datil.co" target="_blank" style="color:var(--brand);font-weight:700">Datil</a> (el plan de Datil se paga aparte). Tus claves se guardan cifradas en tu cuenta y nunca se muestran.</div>
           <div style="display:flex;gap:6px"><input id="fnRuc" inputmode="numeric" maxlength="13" placeholder="RUC (13 dígitos)" style="flex:1;font-size:13px"><button type="button" id="fnBuscar" style="border:0;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;font-size:12px;padding:0 12px;cursor:pointer">Buscar</button></div>
@@ -1523,7 +1520,7 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
           <div id="fnMsg" style="font-size:11.5px;margin-top:6px"></div>
         </div>
         <!-- Selector de ambiente de facturación -->
-        <div id="cfgAmbienteBox" style="margin-top:12px;padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#fafbfc">
+        <div id="cfgAmbienteBox" style="display:none;margin-top:12px;padding:12px;border-radius:10px;border:1px solid #e2e8f0;background:#fafbfc">
           <div style="font-size:12px;font-weight:700;color:var(--brand);margin-bottom:8px">🧾 Ambiente de facturación electrónica</div>
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:#374151">
             <input type="checkbox" id="cfgDatilProd" style="width:18px;height:18px;cursor:pointer">
@@ -2384,6 +2381,7 @@ function loadConfig(){
     const it=document.getElementById('cfgImpTasa'), inm=document.getElementById('cfgImpNombre');
     if(it) it.value = localStorage.getItem('cfg_imp_tasa') ?? '';
     if(inm) inm.value = localStorage.getItem('cfg_imp_nombre') || 'IVA';
+    var av=document.getElementById('cfgImpAviso'); if(av) av.style.display = localStorage.getItem('cfg_imp_configurado')==='1' ? 'none' : 'block';
   }catch(e){}
   const g=localStorage.getItem('cfg_gmail')||'';
   const e=localStorage.getItem('cfg_empresa')||'';
@@ -2585,6 +2583,7 @@ cfgSave.onclick=()=>{
         localStorage.setItem('cfg_imp_tasa', String(n));
         localStorage.setItem('cfg_imp_nombre', (inm&&inm.value.trim())||'IVA');
         localStorage.setItem('cfg_imp_configurado','1');
+        try{ document.getElementById('cfgImpAviso').style.display='none'; }catch(e){}
         if(typeof impAplicarASelector==='function') impAplicarASelector();
       }
     }
@@ -7308,6 +7307,7 @@ window.addEventListener('load', function(){
   };
 
   function estado(t,c){ var e=$('fnEstado'); if(e){ e.innerHTML=t; e.style.color=c||'#475569'; } }
+  function ambiente(v){ var b=$('cfgAmbienteBox'); if(!b) return; var prod=false; try{ prod=localStorage.getItem('cfg_datil_prod')==='1'; }catch(e){} b.style.display=(v||prod)?'block':'none'; }
   function msg(t,c){ var e=$('fnMsg'); if(e){ e.innerHTML=t; e.style.color=c||'#475569'; } }
   function pintar(cfg){
     var f=$('fnForm'); if(f) f.style.display='block';
@@ -7320,13 +7320,15 @@ window.addEventListener('load', function(){
     if($('fnKey')) $('fnKey').placeholder=cfg.tiene_key?'API key: guardada (escribe solo para cambiarla)':'API key de Datil';
     if($('fnFirma')) $('fnFirma').placeholder=cfg.tiene_firma?'Firma: guardada (escribe solo para cambiarla)':'Contraseña de tu firma electrónica';
     var lista=!!(cfg.tiene_key && cfg.tiene_firma && cfg.ruc);
+    ambiente(lista);
     try{ localStorage.setItem(FLAG, lista?'1':'0'); }catch(e){}
-    estado(lista ? '✅ <b>Lista para facturar</b> desde cualquier dispositivo con tu cuenta. RUC '+cfg.ruc : 'Completa tus datos para emitir facturas desde la app, sin Apps Script.', lista?'#15803d':'#475569');
+    var pro=true; try{ pro=esPro(); }catch(e){}
+    estado(lista ? '✅ <b>Lista para facturar</b> desde cualquier dispositivo con tu cuenta. RUC '+cfg.ruc+(pro?'':'<br><b style="color:#b45309">Activa la versión Pro para emitir facturas.</b>') : 'Completa tus datos para emitir facturas desde la app.'+(pro?'':' Para emitir necesitas activar la versión Pro.'), lista?'#15803d':'#475569');
   }
   async function cargar(){
     if(!$('fnForm')) return;
     var s=await sesion();
-    if(!s){ $('fnForm').style.display='none'; estado('Inicia sesión con Google (arriba) para configurarla.'); return; }
+    if(!s){ $('fnForm').style.display='none'; ambiente(false); estado('Requiere versión Pro y cuenta en la nube. Inicia sesión con Google (arriba) para configurarla.'); return; }
     var j=await inv({ accion:'cfg_get' });
     if(j && j.ok) pintar(j.cfg); else { $('fnForm').style.display='block'; estado('No se pudo leer tu configuración de facturación.','#b45309'); }
   }
