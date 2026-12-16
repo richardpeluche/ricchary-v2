@@ -2124,7 +2124,9 @@ function agendarDesdeCot(cot){
   });
 
   const totalNum=parseFloat(totalTxt.replace(/[^0-9.,]/g,'').replace(',','.'));
-  const desc=`📦 PEDIDO:\n${itemsList}\n👤 CLIENTE: ${cliente}\n💰 TOTAL: ${totalTxt}\n📋 OBS: ${notas}\n📱 Proforma RICCHARY #${cot.num}`;
+  const _abN=parseFloat(String(cot.abono||'0').replace(/[^0-9.,]/g,'').replace(',','.'))||0;
+  const _saN=Math.max(0,(totalNum||0)-_abN);
+  const desc=`📦 PEDIDO:\n${itemsList}\n👤 CLIENTE: ${cliente}\n💰 TOTAL: ${totalTxt}\n✅ ABONO: $${_abN.toFixed(2)}\n⏳ SALDO: $${_saN.toFixed(2)}\n📋 OBS: ${notas}\n📱 Proforma RICCHARY #${cot.num}`;
 
   // Calcular fecha: hoy + días laborables de ESTA cotización (antes tomaba los del formulario abierto)
   const baseDate = sumarDiasLaborables(new Date(), parseInt(cot.diasEntrega,10) || diasEntrega());
@@ -2145,7 +2147,8 @@ function agendarDesdeCot(cot){
   window.open(gcUrl,'_blank');
   try{ if(window.tipRecordatorio) setTimeout(window.tipRecordatorio, 1500); }catch(e){}
   // Registrar agendado + entrega y sincronizar (antes este camino no registraba)
-  const entregaISO = baseDate.toISOString().slice(0,16);
+  const _pz=x=>String(x).padStart(2,'0');
+  const entregaISO = `${baseDate.getFullYear()}-${_pz(baseDate.getMonth()+1)}-${_pz(baseDate.getDate())}T${_pz(baseDate.getHours())}:${_pz(baseDate.getMinutes())}`;  // hora local (antes salía en UTC, +5 h)
   marcarAgendado(cot.num, new Date().toLocaleString('es-EC'), entregaISO);
   syncAgendar(cot.num, entregaISO);
   cambiarEstado(cot.num, 'Confirmado');
@@ -2680,6 +2683,8 @@ agendaBtn.onclick=()=>{
     const _p = x=>String(x).padStart(2,'0');
     _fEnt.value = `${_d.getFullYear()}-${_p(_d.getMonth()+1)}-${_p(_d.getDate())}T${_p(_d.getHours())}:${_p(_d.getMinutes())}`;
   }
+  // Abono: tomar el de la cotización
+  try{ const _ab=document.getElementById('fAbono')?.value; const _aa=document.getElementById('agendaAbono'); if(_aa) _aa.value = _ab ? _ab : ''; }catch(e){}
   // Recoger datos del formulario
   const cliente=document.getElementById('fCliente').value||'Sin nombre';
   const totalTxt=document.getElementById('totalVal').textContent||'$0,00';
@@ -3512,10 +3517,11 @@ async function syncListar(){
     const j = await r.json();
     if(j.ok && Array.isArray(j.data)){
       // Guardar marca de agendados de la nube
-      const ag = {};
+      const ag = getAgendados();   // se fusiona: no borrar lo agendado en este equipo o en la nube
       j.data.forEach(row=>{
         if(row.agendado && String(row.agendado).indexOf('SI')===0){
-          ag[String(row.orden)] = { fecha: String(row.agendado).replace('SI - ',''), entrega: row.entrega||'' };
+          const k=String(row.orden), prev=ag[k]||{};
+          ag[k] = { fecha: String(row.agendado).replace('SI - ',''), entrega: row.entrega||prev.entrega||'' };
         }
       });
       localStorage.setItem('ricchary_agendados', JSON.stringify(ag));
@@ -6268,6 +6274,17 @@ window.addEventListener('load', async ()=>{
           var res = await sb.from('cotizaciones').select('*').eq('user_id', uid).order('num', {ascending:false});
           if(res && res.error) throw res.error;
           var filas = (res.data||[]).map(nubeAFila);
+          // Fecha de entrega guardada en la cuenta → disponible en todos los equipos
+          try{
+            var agL = getAgendados(), cambio=false;
+            (res.data||[]).forEach(function(r){
+              if(r.agendado && r.entrega){
+                var k=String(r.num), prev=agL[k]||{};
+                if(prev.entrega!==r.entrega){ agL[k]={ fecha: prev.fecha||'', entrega: r.entrega }; cambio=true; }
+              }
+            });
+            if(cambio) localStorage.setItem('ricchary_agendados', JSON.stringify(agL));
+          }catch(e3){}
           if(typeof window.CLOUD_HIST !== 'undefined'){
             // Se reemplazan solo las filas que vinieron de la nube en esta cuenta;
             // si además hay Apps Script configurado, sus filas conviven aparte.
@@ -6312,7 +6329,7 @@ window.addEventListener('load', async ()=>{
       var uid = await uidActual();
       if(uid){
         try{
-          await sb.from('cotizaciones').update({ agendado:true, estado:'Confirmado' })
+          await sb.from('cotizaciones').update({ agendado:true, estado:'Confirmado', entrega: entrega ? String(entrega).slice(0,16) : null })
             .eq('user_id', uid).eq('num', parseInt(orden,10));
         }catch(e){}
       }
