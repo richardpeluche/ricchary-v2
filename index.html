@@ -161,6 +161,58 @@ input, textarea, select, [contenteditable]{
 }
 
 
+
+/* ===== FORMATO DE IMPRESION / PDF (dic-2026) — solo afecta lo impreso ===== */
+#printDoc{display:none}
+@media print{
+  @page{margin:10mm}
+  body.pd-on > *:not(#printDoc){display:none!important}
+  body.pd-on #printDoc{display:block!important}
+  body.pd-on{background:#fff!important;padding:0!important}
+}
+#printDoc{font-family:'Segoe UI',system-ui,sans-serif;color:#1a1a2e;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printDoc .pd-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}
+#printDoc .pd-logo img{max-height:90px;max-width:300px;object-fit:contain;display:block}
+#printDoc .pd-logo .pd-nom{font-size:26px;font-weight:900;color:var(--brand-dark)}
+#printDoc .pd-box{border:1px solid #cfd6e4;border-radius:10px;overflow:hidden}
+#printDoc .pd-doc{min-width:230px}
+#printDoc .pd-doc h2{margin:0;padding:9px 14px;font-size:14px;font-weight:800;letter-spacing:.5px;background:#f1f4f9;border-bottom:1px solid #cfd6e4;color:#1a1a2e}
+#printDoc .pd-doc div{padding:3px 14px;font-size:12.5px}
+#printDoc .pd-doc div:last-child{padding-bottom:9px}
+#printDoc .pd-doc h2+div{padding-top:8px}
+#printDoc .pd-cli{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+#printDoc .pd-cli div{padding:7px 12px;border-bottom:1px solid #e3e8f0;border-right:1px solid #e3e8f0;font-size:12px;word-break:break-word}
+#printDoc .pd-cli div:nth-child(2n){border-right:0}
+#printDoc .pd-cli div:nth-last-child(-n+2){border-bottom:0}
+#printDoc .pd-sec{font-size:12.5px;font-weight:800;text-align:center;padding:8px;text-transform:uppercase;letter-spacing:.4px}
+#printDoc .pd-imgs{margin-bottom:12px;background:#f7f8fb;break-inside:avoid}
+#printDoc .pd-imgs .g{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 12px 12px}
+#printDoc .pd-imgs img{max-height:190px;max-width:48%;object-fit:contain;border-radius:6px;background:#fff}
+#printDoc .pd-imgs.uno img{max-width:80%;max-height:210px}
+#printDoc table.pd-it{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #cfd6e4;border-radius:10px;overflow:hidden;margin-bottom:12px}
+#printDoc .pd-it th{background:var(--brand-dark);color:#fff;font-size:11.5px;font-weight:800;padding:8px 10px;text-transform:uppercase;letter-spacing:.3px}
+#printDoc .pd-it td{padding:9px 10px;border-top:1px solid #e3e8f0;vertical-align:middle;font-size:12.5px}
+#printDoc .pd-it td+td,#printDoc .pd-it th+th{border-left:1px solid #e3e8f0}
+#printDoc .pd-it .c{text-align:center;font-weight:700;width:70px}
+#printDoc .pd-it .r{text-align:right;white-space:nowrap;font-weight:700;width:95px}
+#printDoc .pd-it tr{break-inside:avoid}
+#printDoc .pd-bot{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:14px;break-inside:avoid}
+#printDoc .pd-bot h3{margin:0;padding:8px 12px;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #e3e8f0}
+#printDoc .pd-cond .t{padding:6px 12px 10px;font-size:11.5px;line-height:1.5;white-space:pre-wrap}
+#printDoc .pd-cond ul{margin:8px 12px 0 26px;padding:0;font-size:11.5px;line-height:1.5}
+#printDoc .pd-res{display:flex;flex-direction:column}
+#printDoc .pd-res .l{display:flex;justify-content:space-between;padding:5px 12px;font-size:12px}
+#printDoc .pd-res h3+.l{padding-top:9px}
+#printDoc .pd-res .sal b{color:#b91c1c}
+#printDoc .pd-res .tot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;background:var(--brand-dark);color:#fff;padding:10px 12px;font-size:15px;font-weight:900}
+#printDoc .pd-res .tot b{color:#FFD54F}
+#printDoc .pd-firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:6px;break-inside:avoid}
+#printDoc .pd-firmas>div{text-align:center;font-size:11.5px}
+#printDoc .pd-firmas .ro{font-weight:800;font-size:11px;text-transform:uppercase;color:var(--brand-dark);margin-bottom:4px}
+#printDoc .pd-firmas .im{height:56px;display:flex;align-items:flex-end;justify-content:center}
+#printDoc .pd-firmas img{max-height:70px;max-width:100%}
+#printDoc .pd-firmas .ln{border-top:1px solid #555;padding-top:5px;color:#444}
+
 /* STOCK DE PRODUCTOS */
 #stkModal{z-index:1250}
 .stk-alerta{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:12px}
@@ -1503,6 +1555,15 @@ body.pidiendo-impuesto .claim-sep{margin:6px auto}
     </div>
 
     <div class="cfg-group">
+      <label>💵 Adelanto requerido por defecto</label>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input type="number" id="cfgAbonoPct" step="1" min="0" max="100" placeholder="50" style="width:82px;text-align:center">
+        <span style="font-weight:700;color:#546E7A">%</span>
+      </div>
+      <small style="display:block;color:var(--muted);font-size:11px;margin-top:3px">Sale en el PDF como adelanto para iniciar el trabajo, y como sugerencia en el campo Abono. No registra ningún pago.</small>
+    </div>
+
+    <div class="cfg-group">
       <label>💬 Frase final del mensaje de WhatsApp</label>
       <input type="text" id="cfgCierre" maxlength="160" placeholder="Cualquier consulta estamos a su disposición. 🙌">
       <small style="display:block;color:var(--muted);font-size:11px;margin-top:3px">Va al final de cada proforma que envías por WhatsApp, justo antes del link. Vacío = frase por defecto.</small>
@@ -1758,7 +1819,9 @@ function calcSaldo(){
   const saldo = Math.max(0, total - abono);
   const el = document.getElementById('saldoVal');
   if(el) el.textContent = '$' + saldo.toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2});
+  try{ const fa=document.getElementById('fAbono'); const pc=abonoPct(); if(fa) fa.placeholder = total>0 && pc>0 ? (Math.round(total*pc)/100).toFixed(2)+' ('+pc+'%)' : '0.00'; }catch(e){}
 }
+function abonoPct(){ let v=parseFloat(localStorage.getItem('cfg_abono_pct')); return isNaN(v)?50:v; }
 function calcTotals(){
   let sub=0;
   document.querySelectorAll('.item-row').forEach(r=>{
@@ -1893,7 +1956,8 @@ function diasEntrega(){
   return parseInt(document.getElementById('fDiasEntrega')?.value,10) || 30;
 }
 var COND_DEFAULT = 'Abono 50% al confirmar el pedido. El plazo de entrega corre a partir de la confirmación del pedido y aprobación del diseño.\nEste documento es de carácter contrato cliente-ofertador, que firmado constituye un documento de COMPROMISO.';
-var COND_GENERAL = 'Proforma válida por 15 días. El pedido se confirma con el 50% de abono y la aprobación del diseño; el saldo se cancela a la entrega. El plazo de entrega corre desde la confirmación. Este documento firmado constituye un compromiso entre las partes.';
+var COND_GENERAL_ANT = 'Proforma válida por 15 días. El pedido se confirma con el 50% de abono y la aprobación del diseño; el saldo se cancela a la entrega. El plazo de entrega corre desde la confirmación. Este documento firmado constituye un compromiso entre las partes.';
+var COND_GENERAL = 'Proforma válida por 15 días. El pedido se confirma con el 50% de abono y la aprobación del diseño; el saldo se cancela antes del envío, con evidencias en fotos y videos del trabajo terminado. El plazo de entrega corre desde la confirmación. Este documento firmado constituye un compromiso entre las partes.';
 var COND_CHAQUETAS = COND_DEFAULT + '\n\n'
   + 'El plazo de entrega es aproximado y puede extenderse por situaciones externas — por ejemplo, si no existe en stock la tela del tono exacto del pedido y debe fabricarse.\n\n'
   + 'Devoluciones por parte nuestra: el plazo de devolución es de 8 días hábiles. Si el cliente decide declinar el pedido ya confirmado, la devolución se realiza en 15 días hábiles, ya que el material fue adquirido con anticipación.\n\n'
@@ -1910,6 +1974,7 @@ function condicionesAuto(){
   var actual = n.value;
   var hayChaqueta = Array.prototype.some.call(document.querySelectorAll('#itemsBody .item-row input[type="text"]'),
     function(i){ return /chaqueta/i.test(i.value||''); });
+  if(actual.indexOf(COND_GENERAL_ANT) > -1){ actual = actual.replace(COND_GENERAL_ANT, COND_GENERAL); }
   var tiene = actual.indexOf(COND_CHAQUETAS) > -1, gen = actual.indexOf(COND_GENERAL) > -1;
   if(hayChaqueta && !tiene){
     if(gen) n.value = actual.replace(COND_GENERAL, COND_CHAQUETAS);
@@ -2407,6 +2472,7 @@ function loadConfig(){
   const lk=localStorage.getItem('cfg_link')||'';
   const cfgLk=document.getElementById('cfgLink');if(cfgLk&&lk)cfgLk.value=lk;
   const ci=localStorage.getItem('cfg_cierre')||''; const cfgCi=document.getElementById('cfgCierre'); if(cfgCi&&ci) cfgCi.value=ci;
+  try{ const ap=document.getElementById('cfgAbonoPct'); if(ap) ap.value = localStorage.getItem('cfg_abono_pct') ?? '50'; }catch(e){}
   const su=localStorage.getItem('cfg_sync_url')||'';
   const cfgSu=document.getElementById('cfgSyncUrl');if(cfgSu&&su)cfgSu.value=su;
   const iaU=localStorage.getItem('cfg_ia_url')||'';
@@ -2639,6 +2705,7 @@ cfgSave.onclick=()=>{
   const lk2=document.getElementById('cfgLink')?.value.trim()||'';
   localStorage.setItem('cfg_link',lk2);
   localStorage.setItem('cfg_cierre',(document.getElementById('cfgCierre')?.value||'').trim());
+  try{ const ap=document.getElementById('cfgAbonoPct'); if(ap){ let v=parseFloat(String(ap.value).replace(',','.')); if(isNaN(v)) v=50; v=Math.min(100,Math.max(0,v)); localStorage.setItem('cfg_abono_pct',String(v)); if(typeof calcSaldo==='function') calcSaldo(); } }catch(e){}
   const su='';   // dic-2026: el Apps Script ya no se usa (todo va por la cuenta en la nube)
   localStorage.setItem('cfg_sync_url',su);
   // Si el usuario guarda la URL del dueño, marcar este dispositivo como dueño
@@ -7240,7 +7307,7 @@ window.addEventListener('load', function(){
 (function(){
   var DUENO='richardpeluche@gmail.com';
   var CFG_KEYS=['cfg_empresa','cfg_representante','cfg_logo','cfg_link','cfg_cierre','cfg_sync_url','cfg_datil_prod',
-                'cfg_imp_tasa','cfg_imp_nombre','cfg_imp_configurado','ricchary_es_dueno','ricchary_margen_on','ricchary_stock_on'];
+                'cfg_imp_tasa','cfg_imp_nombre','cfg_imp_configurado','cfg_abono_pct','ricchary_es_dueno','ricchary_margen_on','ricchary_stock_on'];
   var TS='ricchary_cfg_ts', aplicando=false, tmr=null;
   function sb(){ return window.__sbClient; }
   async function sesion(){ try{ return sb() ? (await sb().auth.getSession()).data.session : null; }catch(e){ return null; } }
@@ -7561,4 +7628,75 @@ window.tipRecordatorio=function(){
 };
 </script>
 <script>(function(){if(location.hostname!=="richardpeluche.github.io")return;function m(){var d=document.createElement("div");d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#0F8198;color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.25)";d.innerHTML="La app RICCHARY se mudó a una nueva dirección. Ábrela ahí e inicia sesión: tus datos en la nube te esperan.<a href=\"https://ricchary.com/app/\" style=\"background:#fff;color:#0F8198;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:800\">Abrir nueva dirección</a>";document.body.appendChild(d);}if(document.body)m();else document.addEventListener("DOMContentLoaded",m);})();</script>
+<div id="printDoc" aria-hidden="true"></div>
+<script>
+/* ===== FORMATO DE IMPRESION / PDF (dic-2026) =====
+   Arma una hoja aparte, solo para imprimir, con los MISMOS datos del formulario.
+   No modifica el formulario ni ningun dato guardado. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function val(id){ var e=$(id); return e ? String(e.value||'').trim() : ''; }
+  function txt(id){ var e=$(id); return e ? String(e.textContent||'').trim() : ''; }
+  function num(t){ return parseFloat(String(t||'').replace(/[^0-9.,]/g,'').replace(/\./g,'').replace(',','.'))||0; }
+  function m(n){ return '$'+(Number(n)||0).toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function fechaLarga(v){
+    if(!v) return ''; var p=v.split('-'); if(p.length!==3) return v;
+    var ms=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    return parseInt(p[2],10)+' de '+ms[parseInt(p[1],10)-1]+' de '+p[0];
+  }
+  function sigImg(id){
+    var c=$(id); if(!c||!c.getContext) return '';
+    try{ var d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      for(var i=3;i<d.length;i+=4){ if(d[i]>0) return '<img src="'+c.toDataURL('image/png')+'" alt="">'; } }catch(e){}
+    return '';
+  }
+  function armar(){
+    var pd=$('printDoc'); if(!pd) return;
+    var logoEl=$('bannerLogoImg'), logo='';
+    if(logoEl && logoEl.style.display!=='none' && logoEl.getAttribute('src')) logo='<img src="'+logoEl.getAttribute('src')+'" alt="">';
+    else { var nom=(localStorage.getItem('cfg_empresa')||'').trim()||txt('companyNameDisplay'); logo='<div class="pd-nom">'+esc(nom)+'</div>'; }
+    var h='<div class="pd-head"><div class="pd-logo">'+logo+'</div>'
+      +'<div class="pd-box pd-doc"><h2>COTIZACIÓN</h2><div><b>N°:</b> '+esc(val('docOrden'))+'</div><div><b>Fecha:</b> '+esc(fechaLarga(val('fFecha')))+'</div></div></div>';
+    var campos=[['Empresa','fEmpresa'],['Cliente','fCliente'],['Teléfono','fTelefono'],['CI / RUC','fCedula'],['Dirección','fDireccion'],['Email','fMail'],['Atendido por','fAtencion']], cel='', n=0;
+    campos.forEach(function(c){ var v=val(c[1]); if(v){ cel+='<div><b>'+c[0]+':</b> '+esc(v)+'</div>'; n++; } });
+    if(n){ if(n%2) cel+='<div></div>'; h+='<div class="pd-box pd-cli">'+cel+'</div>'; }
+    var imgs=[].slice.call(document.querySelectorAll('#imgGrid .img-slot img')).filter(function(i){return i.getAttribute('src');});
+    if(imgs.length) h+='<div class="pd-box pd-imgs'+(imgs.length===1?' uno':'')+'"><div class="pd-sec">Imágenes referenciales del producto</div><div class="g">'
+      +imgs.map(function(i){return '<img src="'+i.getAttribute('src')+'" alt="">';}).join('')+'</div></div>';
+    var filas='';
+    document.querySelectorAll('#itemsBody .item-row').forEach(function(r){
+      var q=r.querySelector('.qty-input'), d=r.querySelector('input[type="text"]'), p=r.querySelector('.price-input'), t=r.querySelector('.line-total');
+      var dv=d?String(d.value||'').trim():'', tv=t?t.textContent.trim():'';
+      if(!dv && !num(tv)) return;
+      filas+='<tr><td class="c">'+esc(q?q.value:'')+'</td><td>'+esc(dv)+'</td><td class="r">'+esc(p?p.value:'')+'</td><td class="r">'+esc(tv)+'</td></tr>';
+    });
+    h+='<table class="pd-it"><thead><tr><th>Cant.</th><th>Descripción</th><th>V. Unit.</th><th>V. Total</th></tr></thead><tbody>'+filas+'</tbody></table>';
+    var total=num(txt('totalVal')), pct=(typeof abonoPct==='function')?abonoPct():50;
+    var dias=val('fDiasEntrega'), notas=val('fNotas'), li='';
+    var ent='';
+    try{ var ag=(typeof yaAgendado==='function')?yaAgendado(val('docOrden')):null; if(ag&&ag.entrega){ var dd=new Date(ag.entrega); if(!isNaN(dd)) ent=dd.toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); } }catch(e){}
+    li+= ent ? '<li>Entrega: <b>'+esc(ent)+'</b>.</li>' : '<li>Tiempo de entrega: <b>lo agendamos contigo</b>; el trabajo inicia luego del abono.</li>';
+    if(pct>0 && total>0){ var adel=Math.round(total*pct)/100;
+      li+='<li>Adelanto del '+pct+'% (<b>'+m(adel)+'</b>) para iniciar el trabajo.</li>';
+    }
+    var ivaSel=$('ivaSel'), ivaTxt=(txt('impNombreLbl')||'IVA')+' '+(ivaSel&&ivaSel.selectedIndex>-1?ivaSel.options[ivaSel.selectedIndex].text:'');
+    var ab=parseFloat(val('fAbono'))||0;
+    h+='<div class="pd-bot"><div class="pd-box pd-cond"><h3>Observaciones y condiciones</h3>'+(li?'<ul>'+li+'</ul>':'')+(notas?'<div class="t">'+esc(notas)+'</div>':'')+'</div>'
+      +'<div class="pd-box pd-res"><h3>Resumen</h3>'
+      +'<div class="l"><span>Subtotal:</span><b>'+esc(txt('subtotalVal'))+'</b></div>'
+      +'<div class="l"><span>'+esc(ivaTxt)+':</span><b>'+esc(txt('ivaVal'))+'</b></div>'
+      +(ab>0 ? '<div class="l"><span>Abono:</span><b>'+m(ab)+'</b></div>'
+      +'<div class="l sal"><span>Saldo:</span><b>'+esc(txt('saldoVal'))+'</b></div>' : '')
+      +'<div class="tot"><span>TOTAL:</span><b>'+esc(txt('totalVal'))+'</b></div></div></div>';
+    h+='<div class="pd-firmas"><div><div class="ro">'+esc(txt('sigRole1'))+'</div><div class="im">'+sigImg('sigCanvas1')+'</div><div class="ln">'+esc(txt('sigLine1'))+'</div></div>'
+      +'<div><div class="ro">Cliente</div><div class="im">'+sigImg('sigCanvas2')+'</div><div class="ln">'+esc(txt('sigLine2'))+'</div></div></div>';
+    pd.innerHTML=h;
+  }
+  window.armarPrintDoc=armar;
+  document.body.classList.add('pd-on');
+  window.addEventListener('beforeprint', armar);
+  var pb=$('printBtn'); if(pb) pb.addEventListener('click', armar, true);
+})();
+</script>
 </body></html>
